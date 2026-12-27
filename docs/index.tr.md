@@ -12,7 +12,7 @@ Tek bir `openrunner` süreci birden fazla repository, organization ve enterprise
 - **Çoklu platform desteği**: Linux (`x64` ve `arm64`), Apple Silicon macOS ve Windows (`x64` ve `arm64`) için derlenir.
 - **`systemd`, `LaunchAgent` ve Windows servisi kurulumları**: Kurulum script'leri (`deploy/install.sh`, `deploy/install-macos.sh` ve `deploy/install.ps1`) varsayılan olarak dry-run çalışır, ayarları yalnızca servis hesabının ve yöneticilerin okumasına izin verir, enforcing SELinux sistemlerde `bin_t` etiketini uygular ve sürümü atomik olarak değiştirir.
 - **Yerleşik gözlemlenebilirlik ve kontroller**: İsteğe bağlı Prometheus `/metrics` endpoint'i, kayıt bazında fork pull request reddi, ortak action ve tool cache boyut sınırı, açılışta crash temizliği ve job öncesi/sonrası hook script desteği sunar.
-- **İsteğe bağlı web arayüzü ve MCP server**: İşleri canlı izleyebilir, log'ları okuyabilir, ayarları değiştirebilir, kayıt ekleyebilir ve güncelleme yükleyebilirsiniz. Bunları tarayıcıdan veya bir yapay zekâ istemcisinden yaparsınız. İkisi de varsayılan olarak kapalıdır ve yalnızca makinenin kendisini dinler.
+- **İsteğe bağlı web arayüzü ve MCP server**: İşleri canlı izleyebilir, log'ları okuyabilir, ayarları değiştirebilir ve kayıt ekleyebilirsiniz. Bunları tarayıcıdan veya bir yapay zekâ istemcisinden yaparsınız. İkisi de varsayılan olarak kapalıdır ve yalnızca makinenin kendisini dinler.
 
 ## Desteklenen Platformlar
 
