@@ -1453,9 +1453,6 @@ mod tests {
         assert_eq!(config.default_image, "ghcr.io/example/runner:1");
     }
 
-    /// The image is written into the argument texts of `docker pull` and
-    /// `docker create`; a value that would not stay one argument, or would
-    /// read as an option, is refused before any job.
     /// Security audit finding 7: without a setting, no tag that somebody can
     /// move decides what runs a job.
     #[test]
@@ -1465,6 +1462,9 @@ mod tests {
         assert!(!DEFAULT_IMAGE.contains("open-runner"), "{DEFAULT_IMAGE}");
     }
 
+    /// The image is written into the argument texts of `docker pull` and
+    /// `docker create`; a value that would not stay one argument, or would
+    /// read as an option, is refused before any job.
     #[test]
     fn a_default_image_that_is_not_one_plain_argument_is_refused() {
         let refused = [
