@@ -37,11 +37,11 @@ impl Tool {
 }
 
 /// Every tool, in the order a client gets them.
-pub(crate) const TOOLS: [Tool; 14] = [
+pub(crate) const TOOLS: [Tool; 13] = [
     Tool {
         name: "get_status",
-        description: "Shows the service: its version, a newer version if one is known, whether it \
-                      can update and restart itself, and each registration with the kind of its \
+        description: "Shows the service: its version, whether it \
+                      can restart itself, and each registration with the kind of its \
                       server ('server_type': github, gitea or forgejo), its address there, its link to that \
                       server (\"starting\" while the service cleans up at its start and takes no \
                       job), the id of its running job and the 'failure' that keeps it from the \
@@ -237,16 +237,9 @@ pub(crate) const TOOLS: [Tool; 14] = [
         input: nothing,
     },
     Tool {
-        name: "install_update",
-        description: "Starts to install the newer version that get_status shows. The service \
-                      restarts on it after the running jobs. Ask get_operation for the result.",
-        reads: false,
-        input: nothing,
-    },
-    Tool {
         name: "get_operation",
         description: "Shows the running or the last operation that added or removed a \
-                      registration or installed an update. 'state' is running, done or failed, \
+                      registration. 'state' is running, done or failed, \
                       and 'code' tells why.",
         reads: true,
         input: nothing,
@@ -349,7 +342,6 @@ pub(crate) async fn carry_out(
         }
         "connect_github_app" => read(arguments)
             .and_then(|Nothing {}| Ok(json!({ "url": manager.start_connect_page(origin)? }))),
-        "install_update" => read(arguments).and_then(|Nothing {}| started(&manager.update()?)),
         "get_operation" => read(arguments)
             .and_then(|Nothing {}| shown(json!({ "operation": manager.operation() }))),
         "restart_service" => read(arguments).and_then(|Nothing {}| {

@@ -59,7 +59,7 @@ sudo -u openrunner openrunner configure --unattended --url https://github.com/<o
 
 Paketler için `apt` veya `dnf` deposu ve GPG imzası yoktur. Paketin kaynağını `minisign` imzası kanıtlar.
 
-- **Güncelleme**: `openrunner update`, web arayüzü ve `auto_update` diğer kurulumlardaki gibi çalışır. Paketi değil binary'yi değiştirirler. Bu yüzden `dpkg -l` ve `rpm -q` kurduğunuz paketin sürümünü göstermeye devam eder.
+- **Güncelleme**: `deploy/install.sh` betiğini yeni binary ile yeniden çalıştırın. Paketi değil binary'yi değiştirir. Bu yüzden `dpkg -l` ve `rpm -q` kurduğunuz paketin sürümünü göstermeye devam eder.
 - **Yeni paket kurma**: Çalışan servis job'larının bitmesini bekler, sonra kendini yeni sürümle yeniden başlatır. Durdurduğunuz servis durmuş kalır. Paket, kurulu olan daha yeni bir sürümü değiştirmez.
 - **Mevcut `deploy/install.sh` kurulumu**: Paketi bunun üzerine kurabilirsiniz. Kayıtlar ve ayarlar kalır. Paket, kendi unit'iyle aynı olan `/etc/systemd/system/openrunner.service` dosyasını siler. Değiştirdiğiniz bir unit'i korur.
 - **Docker**: `openrunner` kullanıcısının `docker` grubuna eklenmesi için önce Docker'ı kurun. Docker'ı sonra kurarsanız [Sorun Giderme](updating-and-troubleshooting.tr.md) sayfasına bakın.
@@ -121,7 +121,7 @@ sudo deploy/install.sh --binary ./openrunner-linux-x64 --version <sürüm> --app
 4. `<config_dir>`, `<data_dir>`, `<data_dir>/versions` ve `<data_dir>/versions/<sürüm>` dizinlerini `0750` izniyle oluşturur.
 5. Binary'yi `<data_dir>/versions/<sürüm>/openrunner` konumuna atomik olarak (`0755`) kopyalar ve henüz yoksa başlangıç `<config_dir>/config.toml` (`0600`) dosyasını yazar.
 6. SELinux enforcing çalışan makinelerde (`selinuxenabled` başarılıysa) `systemd`'nin sürüm dizinindeki binary'leri çalıştırabilmesi için `<data_dir>/versions` dizinini `bin_t` olarak etiketler. `root` olarak çalışırken `semanage` ve `restorecon` mevcutsa (`policycoreutils-python-utils`) kalıcı context kuralı ekleyip `restorecon -RF` çalıştırır; aksi halde `chcon -R -t bin_t` uygular.
-7. `<data_dir>/versions/openrunner` symlink'ini kurulan binary'ye, `--bin-link` yolunu da bu symlink'e atomik olarak bağlar. Servis ilk symlink'i değiştirebilir. Bu sayede güncellemeyi web arayüzünden yükleyebilir. `--bin-link` yolunun doğrudan bir sürümü gösterdiği kurulumlar bu düzene geçer.
+7. `<data_dir>/versions/openrunner` symlink'ini kurulan binary'ye, `--bin-link` yolunu da bu symlink'e atomik olarak bağlar. `--bin-link` yolunun doğrudan bir sürümü gösterdiği kurulumlar bu düzene geçer.
 8. `--host-sudo` verildiyse `<sudoers_dir>/openrunner` (`0440`) sudoers kuralını atomik olarak yazar.
 9. `--no-systemd` verilmediyse `deploy/openrunner.service` dosyasını `--unit-dir` dizinine kurar ve `systemd` yapılandırmasını yeniden yükler. `--host-sudo` verildiyse yeniden yüklemeden önce `<unit_dir>/openrunner.service.d/host-sudo.conf` (`0644`) drop-in dosyasını yazar.
 
@@ -156,7 +156,7 @@ Seçenek iki dosya yazar:
 
 Çalışan servis drop-in dosyasını yalnızca `systemctl restart openrunner` komutundan sonra alır. Bundan sonra host modundaki bir kaydın her job'ı her komutu `root` olarak çalıştırabilir. Bu yüzden seçeneği yalnızca güvenilir workflow'lar çalıştıran kayıtlar için kullanın.
 
-`--host-sudo` olmadan yapılan sonraki bir `deploy/install.sh` çalıştırması (örneğin sürüm yükseltme) iki dosyayı korur. `openrunner update` yalnızca binary'yi ve onu gösteren symlink'i değiştirir. Paketle yapılan kurulum dahil, seçeneği kaldırmak için:
+`--host-sudo` olmadan yapılan sonraki bir `deploy/install.sh` çalıştırması (örneğin sürüm yükseltme) iki dosyayı korur. Paketle yapılan kurulum dahil, seçeneği kaldırmak için:
 
 ```sh
 sudo rm -f /etc/sudoers.d/openrunner {/etc,/usr/lib}/systemd/system/openrunner.service.d/host-sudo.conf
@@ -184,8 +184,7 @@ openrunner configure --unattended --url https://github.com/<org>/<repo> --token 
 
 Homebrew'un kurduğu `openrunner` komutu, `OPENRUNNER_CONFIG` ayarlı değilse `$HOME/.config/openrunner/config.toml` dosyasını kullanır.
 
-- **Güncelleme**: `brew upgrade openrunner`, `openrunner update`, web arayüzü ve `auto_update` yeni sürümü kurar. Çalışan servis job'larının bitmesini bekler, sonra kendini yeniden başlatır. Durdurduğunuz servis durmuş kalır.
-- **Homebrew'un gösterdiği sürüm**: `openrunner update`, web arayüzü ve `auto_update` cask'ı değil binary'yi değiştirir. Bu yüzden `brew list --versions` bir sonraki `brew upgrade` komutuna kadar eski sürümü gösterir. Homebrew, kurulu olan daha yeni bir sürümü değiştirmez.
+- **Güncelleme**: Cask bu sürümü değil, asıl projenin release'lerini kurar. Bu sürüm için kullanmayın.
 - **Mevcut `deploy/install-macos.sh` kurulumu**: Cask'ı bunun üzerine kurabilirsiniz. Kayıtlar ve ayarlar kalır. Cask, başka dizinler kullanan bir kurulumu reddeder.
 - **Karantina**: Binary'de Apple Developer imzası yoktur. Cask kendi dosyalarındaki karantina işaretini kaldırır, çünkü macOS bu işaret varken servisi başlatmaz. Homebrew önce indirilen dosyanın SHA-256 değerini denetler.
 
@@ -214,7 +213,7 @@ deploy/install-macos.sh --binary ./openrunner-darwin-arm64 --version <sürüm> -
 | `--version VERSION` | Script varsayılanı              | `<data_dir>/versions/` altındaki alt dizin adı                 |
 | `--config-dir DIR`  | `$HOME/.config/openrunner`      | `config.toml` (`0600`) dizini                                  |
 | `--data-dir DIR`    | `$HOME/.local/share/openrunner` | Runner veri dizini                                             |
-| `--bin-link PATH`   | `$HOME/.local/bin/openrunner`   | `openrunner update` komutunun güncelleyeceği symlink yolu      |
+| `--bin-link PATH`   | `$HOME/.local/bin/openrunner`   | Servisin başlatıldığı symlink yolu                             |
 | `--agent-dir DIR`   | `$HOME/Library/LaunchAgents`    | `<label>.plist` hedef dizini                                   |
 | `--log-dir DIR`     | `$HOME/Library/Logs/openrunner` | `openrunner.out.log` ve `openrunner.err.log` dizini            |
 | `--label LABEL`     | `com.openrunner.agent`          | `LaunchAgent` label adı                                        |

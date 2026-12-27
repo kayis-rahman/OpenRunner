@@ -32,7 +32,6 @@ const GROUPS = [
     ],
   ],
   ["github", ["github_app_sync", "label", "reported_version"]],
-  ["updates", ["auto_update", "update_url"]],
   ["network", ["web_listen", "web_url", "metrics_listen"]],
   ["log", ["log_level", "log_format"]],
   ["files", ["data_dir", "bin_link"]],

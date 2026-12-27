@@ -24,7 +24,7 @@ The `java` image has no Android SDK. Apps for iOS and macOS need Xcode, so build
 
 Every image is based on Ubuntu 24.04, runs as `root` and has `bash`, `git`, `curl`, `jq`, `make`, `sudo`, `ssh`, `gh`, `upx`, `rsync`, `tar`, `zstd`, `xz`, `zip` and `unzip`. Install other packages with `apt-get update` and `apt-get install`. For another version of a language, use the action for it, for example `actions/setup-go`.
 
-`full` is `default_image`: a job in a container that names no image runs in it. The first job that needs it downloads it, or the start of the service when it repairs the [owner of the tool cache](execution-modes.md#tool-cache-owner).
+`default_image`, the image of a job in a container that names none, is the official `ubuntu:24.04` pinned by digest. It has a shell and little else, so name an image in the workflow or set `default_image` to your own. The first job that needs it downloads it, or the start of the service when it repairs the [owner of the tool cache](execution-modes.md#tool-cache-owner).
 
 ## Use an Image
 
@@ -43,7 +43,7 @@ jobs:
 For every job in a container that names no image, set `default_image`:
 
 ```sh
-openrunner set default_image ghcr.io/open-runner/openrunner-job:full
+openrunner set default_image <image>@sha256:<digest>
 ```
 
 ## Fixed Versions

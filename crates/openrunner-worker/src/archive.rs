@@ -44,6 +44,7 @@ struct ExtractState<'a> {
     max_bytes: u64,
     remaining: u64,
     comment: Option<String>,
+    links: Vec<PathBuf>,
 }
 
 /// The largest record for the whole archive that is read.
@@ -74,10 +75,15 @@ pub fn extract_tar_gz(
         max_bytes,
         remaining: max_bytes,
         comment: None,
+        links: Vec::new(),
     };
     let entries = tar.entries()?;
     for item in entries {
         process_entry(&mut state, item?)?;
+    }
+    // Only now is every link and folder that a link can lead through there.
+    for link in &state.links {
+        check_resolved(state.dest_root, link)?;
     }
     Ok(state.comment)
 }
@@ -173,7 +179,7 @@ fn dispatch_entry<R: Read>(
     match kind {
         EntryType::Directory => extract_dir(state.dest_root, rel, mode),
         EntryType::Regular | EntryType::Continuous => extract_file(state, rel, entry, mode),
-        EntryType::Symlink => extract_symlink(state.dest_root, rel, &entry),
+        EntryType::Symlink => extract_symlink(state, rel, &entry),
         EntryType::Link => extract_hardlink(state, rel, &entry),
         _ => Err(ArchiveError::UnsupportedEntry),
     }
@@ -330,7 +336,7 @@ pub(crate) fn copy_bounded<R: Read>(
 }
 
 fn extract_symlink<R: Read>(
-    dest_root: &Path,
+    state: &mut ExtractState<'_>,
     rel: &[OsString],
     entry: &Entry<'_, R>,
 ) -> Result<(), ArchiveError> {
@@ -338,7 +344,7 @@ fn extract_symlink<R: Read>(
         .link_name()?
         .ok_or_else(|| ArchiveError::SymlinkEscape("missing symlink target".to_owned()))?;
     validate_symlink_target(&link_name, rel.len().saturating_sub(1))?;
-    let target = target_location(dest_root, rel)?;
+    let target = target_location(state.dest_root, rel)?;
     remove_existing_non_dir(&target)?;
     if cfg!(windows) {
         // The target may come later, so the link becomes a file with its text.
@@ -346,7 +352,53 @@ fn extract_symlink<R: Read>(
         return Ok(());
     }
     crate::modes::symlink(&link_name, &target)?;
+    state.links.push(target);
     Ok(())
+}
+
+/// The most links that one path leads through, as on Linux.
+const MAX_LINK_HOPS: usize = 40;
+
+/// Fails when `link` leads out of `dest_root`. The links on the way are
+/// followed one by one, because counting the parts of a target as text misses
+/// that `..` after a link leaves the folder the link points to, not the one
+/// that holds the link. A part that does not exist is kept as it is.
+fn check_resolved(dest_root: &Path, link: &Path) -> Result<(), ArchiveError> {
+    let escape = || ArchiveError::SymlinkEscape(link.display().to_string());
+    // A later entry can have replaced the link.
+    let Ok(target) = fs::read_link(link) else {
+        return Ok(());
+    };
+    let mut at = link.parent().unwrap_or(dest_root).to_path_buf();
+    let mut rest = parts_of(&target);
+    let mut hops = 0;
+    while let Some(part) = rest.pop() {
+        if part == ".." {
+            at.pop();
+        } else if part != "." {
+            at.push(&part);
+            if let Ok(next) = fs::read_link(&at) {
+                hops += 1;
+                if hops > MAX_LINK_HOPS || next.is_absolute() {
+                    return Err(escape());
+                }
+                at.pop();
+                rest.extend(parts_of(&next));
+            }
+        }
+        if !at.starts_with(dest_root) {
+            return Err(escape());
+        }
+    }
+    Ok(())
+}
+
+/// The parts of `path`, the last one first.
+fn parts_of(path: &Path) -> Vec<OsString> {
+    path.components()
+        .rev()
+        .map(|component| component.as_os_str().to_owned())
+        .collect()
 }
 
 fn validate_symlink_target(link_name: &Path, parent_depth: usize) -> Result<(), ArchiveError> {

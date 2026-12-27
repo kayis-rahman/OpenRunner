@@ -27,7 +27,6 @@ pub const DEFAULT_CONFIG_PATH: &str = r"C:\ProgramData\openrunner\config.toml";
 pub const DEFAULT_DATA_DIR: &str = "/var/lib/openrunner";
 #[cfg(windows)]
 pub const DEFAULT_DATA_DIR: &str = r"C:\ProgramData\openrunner";
-pub const DEFAULT_UPDATE_URL: &str = "https://api.github.com/repos/Open-Runner/OpenRunner/releases";
 #[cfg(unix)]
 pub const DEFAULT_BIN_LINK: &str = "/usr/local/bin/openrunner";
 #[cfg(windows)]
@@ -36,9 +35,10 @@ pub const DEFAULT_BIN_LINK: &str = r"C:\ProgramData\openrunner\versions\current\
 pub const DEFAULT_REPORTED_VERSION: &str = "3.0.0";
 /// The system label that marks an `OpenRunner` registration.
 pub const DEFAULT_LABEL: &str = "openrunner";
-/// The image of a job that names no container: the `full` target of
-/// `images/Dockerfile`, with the tools that jobs expect.
-pub const DEFAULT_IMAGE: &str = "ghcr.io/open-runner/openrunner-job:full";
+/// The image of a job container that names none. It is pinned by digest, so
+/// that nobody can change what sees the secrets of a job.
+pub const DEFAULT_IMAGE: &str =
+    "ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09";
 /// Default shared action/tool cache limit (10 GiB).
 pub const DEFAULT_CACHE_MAX_BYTES: u64 = 10 * 1024 * 1024 * 1024;
 /// Default limit of the local cache server for all repositories (20 GiB).
@@ -300,14 +300,11 @@ pub struct Config {
     pub web_admin_user: Option<String>,
     pub web_admin_password_hash: Option<PasswordHash>,
     pub mcp_token_hash: Option<TokenHash>,
-    /// Whether a serving process installs a new version without a request.
-    pub auto_update: bool,
     /// Whether a serving process opens and closes registrations for the
     /// repositories of its GitHub App.
     pub github_app_sync: bool,
-    /// Base URL for release metadata queries during `update`.
-    pub update_url: String,
-    /// Symlink path replaced atomically by `update`.
+    /// The path the service is started through. A new binary there makes a
+    /// serving process restart on it.
     pub bin_link: PathBuf,
 }
 
@@ -352,9 +349,7 @@ struct FileValues {
     web_admin_user: Option<String>,
     web_admin_password_hash: Option<String>,
     mcp_token_hash: Option<String>,
-    auto_update: Option<bool>,
     github_app_sync: Option<bool>,
-    update_url: Option<String>,
     bin_link: Option<String>,
 }
 
@@ -422,7 +417,7 @@ impl Config {
         env: &dyn Fn(&str) -> Option<String>,
     ) -> Result<Self, ConfigError> {
         let core = parse_core_settings(&file, origin, env)?;
-        let update = parse_update_settings(&file, origin, env)?;
+        let bin_link = parse_bin_link(pick("bin_link", file.bin_link.clone(), origin, env))?;
         let servers = parse_server_settings(&file, origin, env)?;
         let limits = parse_limit_settings(&file, origin, env)?;
         let execution_mode = parse_name(
@@ -463,9 +458,7 @@ impl Config {
             web_admin_user: servers.web_admin_user,
             web_admin_password_hash: servers.web_admin_password_hash,
             mcp_token_hash: servers.mcp_token_hash,
-            auto_update: update.auto_update,
-            update_url: update.update_url,
-            bin_link: update.bin_link,
+            bin_link,
         })
     }
 
@@ -527,26 +520,6 @@ fn parse_core_settings(
         log_format: parse_name(setting("log_format", &file.log_format), LogFormat::Text)?,
         label: parse_label(setting("label", &file.label))?,
         default_image: parse_image(setting("default_image", &file.default_image))?,
-    })
-}
-
-/// How new versions come to this machine.
-struct UpdateSettings {
-    auto_update: bool,
-    update_url: String,
-    bin_link: PathBuf,
-}
-
-fn parse_update_settings(
-    file: &FileValues,
-    origin: &str,
-    env: &dyn Fn(&str) -> Option<String>,
-) -> Result<UpdateSettings, ConfigError> {
-    let auto_update = file.auto_update.map(|is_on| is_on.to_string());
-    Ok(UpdateSettings {
-        auto_update: parse_switch(pick("auto_update", auto_update, origin, env))?,
-        update_url: parse_update_url(pick("update_url", file.update_url.clone(), origin, env))?,
-        bin_link: parse_bin_link(pick("bin_link", file.bin_link.clone(), origin, env))?,
     })
 }
 
@@ -1318,35 +1291,8 @@ fn parse_image((key, raw): (&'static str, Raw)) -> Result<String, ConfigError> {
     Ok(value.clone())
 }
 
-/// Validates an HTTPS update base URL without whitespace, query or fragment.
-pub(crate) fn validate_update_url(raw: &str) -> Result<String, String> {
-    if raw.is_empty()
-        || raw
-            .bytes()
-            .any(|b| b.is_ascii_whitespace() || b.is_ascii_control())
-    {
-        return Err("must be an https URL without whitespace".to_owned());
-    }
-    let parsed = url::Url::parse(raw).map_err(|err| format!("must be an https URL: {err}"))?;
-    let valid = parsed.scheme() == "https"
-        && parsed.host_str().is_some()
-        && parsed.query().is_none()
-        && parsed.fragment().is_none();
-    if !valid {
-        return Err("must be an https URL with host and without query or fragment".to_owned());
-    }
-    Ok(raw.trim_end_matches('/').to_owned())
-}
-
-fn parse_update_url((key, raw): (&'static str, Raw)) -> Result<String, ConfigError> {
-    let Some(value) = &raw.value else {
-        return Ok(DEFAULT_UPDATE_URL.to_owned());
-    };
-    validate_update_url(value).map_err(|reason| invalid(key, &raw, reason))
-}
-
-/// Validates a target symlink path: non-empty absolute file path, not root.
-pub(crate) fn validate_bin_link(raw: &str) -> Result<PathBuf, &'static str> {
+/// Validates a symlink path: non-empty absolute file path, not root.
+fn validate_bin_link(raw: &str) -> Result<PathBuf, &'static str> {
     if raw.is_empty() || raw.contains(['\n', '\r']) || raw.ends_with(is_separator) {
         return Err("must be a non-root absolute file path");
     }
@@ -1427,7 +1373,7 @@ mod tests {
                 log_level: LogLevel::Info,
                 log_format: LogFormat::Text,
                 label: "openrunner".to_owned(),
-                default_image: "ghcr.io/open-runner/openrunner-job:full".to_owned(),
+                default_image: DEFAULT_IMAGE.to_owned(),
                 execution_mode: ExecutionPolicy::Auto,
                 fork_pull_requests_disabled: Vec::new(),
                 // An update must not leave the files of a job by itself.
@@ -1452,9 +1398,7 @@ mod tests {
                 web_admin_user: None,
                 web_admin_password_hash: None,
                 mcp_token_hash: None,
-                auto_update: false,
                 github_app_sync: true,
-                update_url: DEFAULT_UPDATE_URL.to_owned(),
                 bin_link: PathBuf::from(DEFAULT_BIN_LINK),
             }
         );
@@ -1512,6 +1456,15 @@ mod tests {
     /// The image is written into the argument texts of `docker pull` and
     /// `docker create`; a value that would not stay one argument, or would
     /// read as an option, is refused before any job.
+    /// Security audit finding 7: without a setting, no tag that somebody can
+    /// move decides what runs a job.
+    #[test]
+    fn the_built_in_image_is_pinned_by_digest() {
+        let (_name, digest) = DEFAULT_IMAGE.split_once("@sha256:").expect("a digest");
+        assert_eq!(digest.len(), 64, "{DEFAULT_IMAGE}");
+        assert!(!DEFAULT_IMAGE.contains("open-runner"), "{DEFAULT_IMAGE}");
+    }
+
     #[test]
     fn a_default_image_that_is_not_one_plain_argument_is_refused() {
         let refused = [
@@ -1661,28 +1614,6 @@ mod tests {
             let env = env_of(&[("OPENRUNNER_GITHUB_APP_SYNC", bad)]);
             let error = Config::load(&path, true, &env).unwrap_err();
             assert_eq!(error.key(), Some("github_app_sync"), "{bad:?}");
-        }
-    }
-
-    /// A text that only looks like a yes must not turn it on or off unseen.
-    #[test]
-    fn auto_update_is_true_or_false_and_nothing_else() {
-        let (_dir, path) = config_file("auto_update = true\n");
-        assert!(Config::load(&path, true, &no_env).unwrap().auto_update);
-        for (value, is_on) in [("false", false), ("true", true)] {
-            let env = env_of(&[("OPENRUNNER_AUTO_UPDATE", value)]);
-            let config = Config::load(&path, true, &env).unwrap();
-            assert_eq!(config.auto_update, is_on);
-        }
-        for bad in ["", "1", "yes", "True", "true "] {
-            let env = env_of(&[("OPENRUNNER_AUTO_UPDATE", bad)]);
-            let error = Config::load(&path, true, &env).unwrap_err();
-            assert_eq!(error.key(), Some("auto_update"), "{bad:?}");
-        }
-        for bad in ["\"true\"", "1", "[true]"] {
-            let (_dir, path) = config_file(&format!("auto_update = {bad}\n"));
-            let error = Config::load(&path, true, &no_env).unwrap_err();
-            assert!(error.to_string().contains("auto_update"), "{error}");
         }
     }
 
@@ -2099,47 +2030,19 @@ mod tests {
     }
 
     #[test]
-    fn update_url_and_bin_link_read_toml_env_and_refuse_invalid_values() {
+    fn bin_link_reads_toml_and_env_and_refuses_invalid_values() {
         let (in_file, in_env) = (absolute("/opt/bin/openrunner"), absolute("/srv/bin/or"));
-        let (_dir, path) = config_file(&format!(
-            "update_url = \"https://example.test/releases/\"\nbin_link = \"{in_file}\"\n"
-        ));
+        let (_dir, path) = config_file(&format!("bin_link = \"{in_file}\"\n"));
         let Ok(cfg) = Config::load(&path, true, &no_env) else {
-            panic!("valid update settings");
+            panic!("a valid bin_link");
         };
-        assert_eq!(cfg.update_url, "https://example.test/releases");
         assert_eq!(cfg.bin_link, PathBuf::from(in_file));
 
-        let env = env_of(&[
-            ("OPENRUNNER_UPDATE_URL", "https://mirror.example/rel"),
-            ("OPENRUNNER_BIN_LINK", &in_env),
-        ]);
+        let env = env_of(&[("OPENRUNNER_BIN_LINK", &in_env)]);
         let Ok(cfg_env) = Config::load(&path, true, &env) else {
-            panic!("valid env update settings");
+            panic!("a valid OPENRUNNER_BIN_LINK");
         };
-        assert_eq!(cfg_env.update_url, "https://mirror.example/rel");
         assert_eq!(cfg_env.bin_link, PathBuf::from(in_env));
-
-        for bad_url in [
-            "",
-            "http://example.test/releases",
-            " https://example.test/releases",
-            "https://example.test/releases?x=1",
-            "https://example.test/releases#frag",
-            "not-a-url",
-        ] {
-            let bad = env_of(&[("OPENRUNNER_UPDATE_URL", bad_url)]);
-            assert!(
-                matches!(
-                    Config::load(&path, true, &bad),
-                    Err(ConfigError::Invalid {
-                        key: "update_url",
-                        ..
-                    })
-                ),
-                "{bad_url:?}"
-            );
-        }
 
         for bad_link in ["", "/", "relative/openrunner", "/usr/local/bin/", "/a\nb"] {
             let bad = env_of(&[("OPENRUNNER_BIN_LINK", bad_link)]);

@@ -137,7 +137,7 @@ fn only_the_first_install_starts_the_service() {
     assert_eq!(machine.calls(), ["daemon-reload"]);
 }
 
-/// `openrunner update` changes the version without the package, and an older
+/// The install script changes the version without the package, and an older
 /// package does not take that back.
 #[test]
 fn a_package_never_replaces_a_newer_version() {

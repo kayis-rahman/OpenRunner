@@ -3,7 +3,9 @@
 use std::io;
 use std::ptr;
 
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE_FLAG_INHERIT, SetHandleInformation};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, HANDLE, HANDLE_FLAG_INHERIT, SetHandleInformation,
+};
 use windows_sys::Win32::System::Console::{
     CTRL_BREAK_EVENT, CTRL_C_EVENT, GenerateConsoleCtrlEvent, GetConsoleProcessList, GetStdHandle,
     STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, SetConsoleCP, SetConsoleCtrlHandler,
@@ -98,14 +100,23 @@ pub fn shares(pid: u32) -> io::Result<bool> {
 /// Closes the standard output and the standard error of this process, so
 /// they end when the programs that share them close theirs.
 pub fn close_output() {
-    for id in [STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+    let handles = [STD_OUTPUT_HANDLE, STD_ERROR_HANDLE].map(|id| {
         // SAFETY: the call takes no pointer.
         let handle = unsafe { GetStdHandle(id) };
         // SAFETY: no handle is a valid value here.
         unsafe { SetStdHandle(id, ptr::null_mut()) };
-        // SAFETY: nothing finds the handle any more after the call above.
+        handle
+    });
+    for handle in distinct(handles) {
+        // SAFETY: nothing finds the handle any more after the calls above.
         unsafe { CloseHandle(handle) };
     }
+}
+
+/// Each handle once. Standard output and standard error can be one handle,
+/// and closing it again could close another handle that took its value.
+fn distinct([first, second]: [HANDLE; 2]) -> impl Iterator<Item = HANDLE> {
+    std::iter::once(first).chain((second != first).then_some(second))
 }
 
 /// Takes the two keys, so they do not end this process.
@@ -118,4 +129,18 @@ fn checked(done: BOOL) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{HANDLE, distinct, ptr};
+
+    /// Security audit finding 12: one handle is closed once.
+    #[test]
+    fn a_handle_of_both_outputs_is_closed_once() {
+        let one: HANDLE = ptr::without_provenance_mut(4);
+        let other: HANDLE = ptr::without_provenance_mut(8);
+        assert_eq!(distinct([one, one]).collect::<Vec<_>>(), [one]);
+        assert_eq!(distinct([one, other]).collect::<Vec<_>>(), [one, other]);
+    }
 }

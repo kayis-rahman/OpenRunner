@@ -81,6 +81,35 @@ pub fn decode_with_store(value: &str) -> Result<(Registration, ConfigStore), Reg
     Ok((registration, ConfigStore::memory(runner, credentials)))
 }
 
+/// The texts that give away the credentials of `value`: the value itself,
+/// its private key file and each private number of the key. A value that does
+/// not decode gives only itself; [`decode`] reports why.
+#[must_use]
+pub fn secrets(value: &str) -> Vec<String> {
+    let mut secrets = vec![value.to_owned()];
+    secrets.extend(key_secrets(value).unwrap_or_default());
+    secrets
+}
+
+/// The members of the private key that the public key does not share.
+const PRIVATE_NUMBERS: [&str; 6] = ["d", "p", "q", "dp", "dq", "inverseQ"];
+
+fn key_secrets(value: &str) -> Option<Vec<String>> {
+    let label = Path::new(LABEL);
+    let json = String::from_utf8(base64_bytes(label, value).ok()?).ok()?;
+    let mut members: BTreeMap<String, String> = serde_json::from_str(&json).ok()?;
+    let file = members.remove(RSA_PARAMS_FILE)?;
+    let text = files::text_from_bytes(label, base64_bytes(label, &file).ok()?).ok()?;
+    let numbers: BTreeMap<String, String> = serde_json::from_str(&text).ok()?;
+    let mut secrets = vec![file];
+    secrets.extend(
+        PRIVATE_NUMBERS
+            .iter()
+            .filter_map(|name| numbers.get(*name).cloned()),
+    );
+    Some(secrets)
+}
+
 /// The members keyed by file name. Keys match with case, as file names do
 /// on Linux.
 fn file_map(

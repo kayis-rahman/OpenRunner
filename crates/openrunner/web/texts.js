@@ -35,9 +35,6 @@ export const TEXTS = {
     "error.no_restart": "The service cannot restart itself.",
     "error.cannot_start":
       "Nothing was done, because the service could not start again with its config file. Its log has the reason.",
-    "error.no_new_version": "No newer version is known any more.",
-    "error.cannot_install":
-      "The service cannot install a version itself. Run openrunner update on the server.",
     "error.bad_request": "The server did not understand the request. Load the page again.",
     "error.broken_file":
       "The config file has an error, so its settings cannot be shown. The log of the service has the reason.",
@@ -137,21 +134,9 @@ export const TEXTS = {
       "The service restarts when no job runs any more. It takes no new job until then.",
     "restart.impossible":
       "The service was not started through its installed link, so it cannot restart itself. Restart it on the server.",
-    "update": "Install the update",
-    "update.title": "Update",
-    "update.available": "Version {version} is available.",
-    "update.open": "Open the System page",
-    "update.none": "No newer version is known. The service looks for one once a day.",
-    "update.about":
-      "Version {version} is available. After the installation the service takes no new job, waits for the running jobs and then restarts with the new version. You must sign in again after that.",
-    "update.impossible":
-      "Version {version} is available, but this service cannot install it itself. Run openrunner update on the server. On Linux, one run of the new install.sh there lets this page install later versions.",
-    "update.question":
-      "Install version {version}? The service restarts with it, and that cannot be stopped after the installation.",
     "settings.group.jobs": "Jobs",
     "settings.group.storage": "Caches and job history",
     "settings.group.github": "GitHub",
-    "settings.group.updates": "Updates",
     "settings.group.network": "Addresses",
     "settings.group.log": "Service log",
     "settings.group.files": "Files on the server",
@@ -211,18 +196,16 @@ export const TEXTS = {
       "The https address of this page behind a reverse proxy. Empty: the page opens only at the own address of the server.",
     "settings.about.data_dir":
       "The directory of the registrations, the work and the caches. A change does not move the old directory.",
-    "settings.about.bin_link": "The link to the installed version. An update changes it.",
+    "settings.about.bin_link":
+      "The path the service starts through. A new version placed there restarts the service.",
     "settings.about.metrics_listen":
       "The address of the Prometheus metrics. Example: 127.0.0.1:9090. Empty: off.",
     "settings.about.web_listen":
       "The address of this page on the server. Example: 127.0.0.1:8090. Empty: the web interface is off.",
     "settings.about.reported_version": "The version that GitHub is told.",
     "settings.about.label": "The label that a new registration gets.",
-    "settings.about.auto_update":
-      "Installs a new version without asking you. The service looks for one once a day and restarts with it after the running jobs.",
     "settings.about.github_app_sync":
       "Adds a registration for each repository that you choose for the GitHub App of the server, and removes the registration from this server when you choose the repository no more. Registrations that you added yourself stay as they are.",
-    "settings.about.update_url": "The address that has the new versions.",
     "registrations.none": "There is no registration. Add one with the form below.",
     "registrations.add": "Add a registration",
     "registrations.remove": "Remove",
@@ -282,7 +265,7 @@ export const TEXTS = {
     "add.ephemeral": "Run one job only",
     "add.about.ephemeral": "The registration runs one job and is removed after it.",
     "add.disable_update": "Tell GitHub that automatic updates are off",
-    "add.about.disable_update": "It does not change how OpenRunner is updated.",
+    "add.about.disable_update": "OpenRunner never updates itself.",
     "remove.label": "Remove {name}",
     "remove.question": "Remove the registration {name}?",
     "remove.about": "Its own values in the config file are removed too.",
@@ -300,11 +283,6 @@ export const TEXTS = {
     "operation.remove.running": "The registration {name} is being removed…",
     "operation.remove.done": "The registration {name} was removed.",
     "operation.remove.failed": "The registration {name} was not removed.",
-    "operation.update.running": "Version {name} is being installed…",
-    "operation.update.done":
-      "Version {name} was installed. The service restarts with it when no job runs any more.",
-    "operation.update.failed":
-      "Version {name} was not installed. The service goes on with the version it has.",
     "operation.only_files":
       "If the server does not have this registration any more, choose to delete only the files.",
     "operation.on_server":
@@ -353,13 +331,6 @@ export const TEXTS = {
       "Not all of its files could be deleted. The log of the service has the details.",
     "operation.code.settings_kept":
       "Its values are still in the config file, because the service could not change that file. The log of the service has the reason.",
-    "operation.code.release_unreachable": "The address that has the new versions could not be reached.",
-    "operation.code.bad_release":
-      "This version cannot be used. The log of the service has the reason.",
-    "operation.code.not_trusted":
-      "The downloaded file is not the signed one, so it was not used. The log of the service has the details.",
-    "operation.code.not_installed":
-      "The files could not be written on this machine. The log of the service has the reason.",
     "operation.code.internal": "The log of the service has the reason.",
     "operation.connect.running": "The GitHub App is being connected…",
     "operation.connect.done": "The GitHub App was connected. Choose its repositories on GitHub now.",
@@ -409,9 +380,6 @@ export const TEXTS = {
     "error.no_restart": "Servis kendini yeniden başlatamaz.",
     "error.cannot_start":
       "İşlem yapılmadı, çünkü servis config dosyasıyla yeniden başlayamaz. Nedeni servisin log'unda yazar.",
-    "error.no_new_version": "Artık bilinen yeni bir sürüm yok.",
-    "error.cannot_install":
-      "Servis yeni sürümü kendisi yükleyemez. Sunucuda openrunner update komutunu çalıştırın.",
     "error.bad_request": "Sunucu isteği anlamadı. Sayfayı yenileyin.",
     "error.broken_file":
       "Config dosyasında hata olduğu için ayarlar gösterilemiyor. Nedeni servisin log'unda yazar.",
@@ -513,21 +481,9 @@ export const TEXTS = {
       "Çalışan iş kalmayınca servis yeniden başlatılacak. Servis o zamana kadar yeni iş almaz.",
     "restart.impossible":
       "Servis kurulu link üzerinden başlatılmadığı için kendini yeniden başlatamaz. Servisi sunucuda yeniden başlatın.",
-    "update": "Güncellemeyi yükle",
-    "update.title": "Güncelleme",
-    "update.available": "{version} sürümü yayınlandı.",
-    "update.open": "Sistem sayfasını aç",
-    "update.none": "Bilinen yeni bir sürüm yok. Servis günde bir kez yeni sürüm olup olmadığına bakar.",
-    "update.about":
-      "{version} sürümü yayınlandı. Yükleme bitince servis yeni iş almaz, çalışan işlerin bitmesini bekler ve ardından yeni sürümle yeniden başlar. Bundan sonra tekrar giriş yapmanız gerekir.",
-    "update.impossible":
-      "{version} sürümü yayınlandı, ancak bu servis onu kendisi yükleyemez. Sunucuda openrunner update komutunu çalıştırın. Linux'ta yeni install.sh sunucuda bir kez çalıştırılırsa sonraki sürümler bu sayfadan yüklenebilir.",
-    "update.question":
-      "{version} sürümü yüklensin mi? Servis bu sürümle yeniden başlatılır. Yükleme bittikten sonra yeniden başlatma durdurulamaz.",
     "settings.group.jobs": "İşler",
     "settings.group.storage": "Cache'ler ve iş geçmişi",
     "settings.group.github": "GitHub",
-    "settings.group.updates": "Güncellemeler",
     "settings.group.network": "Adresler",
     "settings.group.log": "Servis log'u",
     "settings.group.files": "Sunucudaki dosyalar",
@@ -588,18 +544,16 @@ export const TEXTS = {
       "Bu sayfanın reverse proxy arkasındaki https adresi. Boşsa sayfa yalnızca sunucunun kendi adresinden açılır.",
     "settings.about.data_dir":
       "Kayıtların, çalışma dizinlerinin ve cache'lerin bulunduğu dizin. Değişiklik, eski dizini taşımaz.",
-    "settings.about.bin_link": "Kurulu sürümü gösteren link. Güncelleme bu link'i değiştirir.",
+    "settings.about.bin_link":
+      "Servisin başlatıldığı yol. Oraya yeni bir sürüm koyulunca servis yeniden başlar.",
     "settings.about.metrics_listen":
       "Prometheus metriklerinin adresi. Örnek: 127.0.0.1:9090. Boşsa kapalıdır.",
     "settings.about.web_listen":
       "Bu sayfanın sunucudaki adresi. Örnek: 127.0.0.1:8090. Boşsa web arayüzü kapalıdır.",
     "settings.about.reported_version": "GitHub'a bildirilen sürüm.",
     "settings.about.label": "Yeni kayıtlara eklenen label.",
-    "settings.about.auto_update":
-      "Yeni sürümü size sormadan otomatik yükler. Servis günde bir kez yeni sürüm olup olmadığına bakar ve çalışan işler bitince yeni sürümle yeniden başlar.",
     "settings.about.github_app_sync":
       "Sunucunun GitHub App'i için seçtiğiniz her repoya bir kayıt ekler. Bir repoyu seçimden çıkardığınızda o reponun kaydını bu sunucudan kaldırır. Kendi eklediğiniz kayıtlara dokunmaz.",
-    "settings.about.update_url": "Yeni sürümlerin bulunduğu adres.",
     "registrations.none": "Hiç kayıt yok. Aşağıdaki formla kayıt ekleyin.",
     "registrations.add": "Kayıt ekle",
     "registrations.remove": "Sil",
@@ -659,7 +613,7 @@ export const TEXTS = {
     "add.ephemeral": "Tek iş çalıştır",
     "add.about.ephemeral": "Kayıt tek bir iş çalıştırır ve ardından silinir.",
     "add.disable_update": "GitHub'a otomatik güncellemenin kapalı olduğunu bildir",
-    "add.about.disable_update": "OpenRunner'ın güncellenme biçimi değişmez.",
+    "add.about.disable_update": "OpenRunner kendini hiç güncellemez.",
     "remove.label": "{name} kaydını sil",
     "remove.question": "{name} kaydı silinsin mi?",
     "remove.about": "Kaydın config dosyasındaki kendi ayarları da silinir.",
@@ -677,10 +631,6 @@ export const TEXTS = {
     "operation.remove.running": "{name} kaydı siliniyor…",
     "operation.remove.done": "{name} kaydı silindi.",
     "operation.remove.failed": "{name} kaydı silinemedi.",
-    "operation.update.running": "{name} sürümü yükleniyor…",
-    "operation.update.done":
-      "{name} sürümü yüklendi. Çalışan iş kalmayınca servis bu sürümle yeniden başlatılacak.",
-    "operation.update.failed": "{name} sürümü yüklenemedi. Servis şu anki sürümüyle çalışmayı sürdürüyor.",
     "operation.only_files":
       "Bu kayıt sunucuda artık yoksa yalnızca bu makinedeki dosyaları silmeyi seçin.",
     "operation.on_server":
@@ -729,12 +679,6 @@ export const TEXTS = {
       "Kaydın bütün dosyaları silinemedi. Ayrıntılar servisin log'unda yazar.",
     "operation.code.settings_kept":
       "Kaydın ayarları config dosyasında kaldı, çünkü servis bu dosyayı değiştiremedi. Nedeni servisin log'unda yazar.",
-    "operation.code.release_unreachable": "Yeni sürümlerin bulunduğu adrese ulaşılamadı.",
-    "operation.code.bad_release": "Bu sürüm kullanılamıyor. Nedeni servisin log'unda yazar.",
-    "operation.code.not_trusted":
-      "İndirilen dosya imzalı dosyayla aynı olmadığı için kullanılmadı. Ayrıntılar servisin log'unda yazar.",
-    "operation.code.not_installed":
-      "Dosyalar bu makineye yazılamadı. Nedeni servisin log'unda yazar.",
     "operation.code.internal": "Nedeni servisin log'unda yazar.",
     "operation.connect.running": "GitHub App bağlanıyor…",
     "operation.connect.done": "GitHub App bağlandı. Şimdi repolarını GitHub'da seçin.",

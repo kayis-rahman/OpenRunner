@@ -1,6 +1,8 @@
 # OpenRunner
 
-[Türkçe](README.tr.md) | [Documentation](https://openrunner.keremgok.tr/) | [Releases](https://github.com/Open-Runner/OpenRunner/releases) | [Changelog](CHANGELOG.md)
+> This is a fork. It does not update itself and publishes no releases: build it from source. [What differs and how to build it](FORK.md).
+
+[Türkçe](README.tr.md) | [Documentation](https://openrunner.keremgok.tr/) | [Changelog](CHANGELOG.md)
 
 OpenRunner is an open-source self-hosted runner for GitHub Actions, written in Rust. One process serves many repositories, organizations, and enterprises on `github.com`. With three registrations, it [used about 8 MB of memory at most](#comparison-with-the-official-runner) while it waited for jobs.
 
@@ -15,7 +17,7 @@ Select the picture to watch the film in full quality and with sound.
 - **Registration through a GitHub App**: [Connect the server once](docs/github-app.md), then choose its repositories on GitHub.
 - **Gitea and Forgejo Actions**: [Serve the jobs of a Gitea or Forgejo server](docs/gitea.md) next to the ones of GitHub.
 - **Web interface and MCP server**: [Follow jobs, read logs, and change settings](docs/web-interface.md) from a browser or an AI client. Both are off by default.
-- **Signed updates**: `openrunner update` checks the signature of each release, and running jobs end before the service restarts.
+- **No self-update**: The service never replaces itself. You [build a newer version](FORK.md#the-locked-build) and install it, and running jobs end before the service restarts.
 
 ## Supported Platforms
 
@@ -29,33 +31,7 @@ Select the picture to watch the film in full quality and with sound.
 
 ### 1. Install
 
-Download the files for your system from the [Releases](https://github.com/Open-Runner/OpenRunner/releases) page and [verify their signatures](docs/installation.md#verifying-downloads). Homebrew downloads the release itself. Each of these commands also starts the service.
-
-**Debian and Ubuntu**
-
-```sh
-sudo apt install ./openrunner_<version>_amd64.deb
-```
-
-**RHEL, AlmaLinux, and Fedora**
-
-```sh
-sudo dnf install ./openrunner-<version>-1.x86_64.rpm
-```
-
-**macOS**
-
-```sh
-brew install --cask KilimcininKorOglu/tap/openrunner
-```
-
-**Windows**, in PowerShell as an administrator
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Binary .\openrunner-windows-x64.exe -Version <version> -Apply
-```
-
-The [Installation](docs/installation.md) guide covers `arm64`, other Linux distributions, and the install scripts.
+This fork has no downloads. [Build the binary](FORK.md#the-locked-build), then install it with the script of your system, which also starts the service: `deploy/install.sh` on Linux, `deploy/install-macos.sh` on macOS or `deploy/install.ps1` on Windows. The [Installation](docs/installation.md) guide lists their options.
 
 ### 2. Register
 

@@ -12,7 +12,6 @@ use std::ffi::OsString;
 pub const CONFIGURE: &str = "configure";
 pub const REMOVE: &str = "remove";
 pub const RUN: &str = "run";
-pub const UPDATE: &str = "update";
 pub const RELOAD: &str = "reload";
 pub const LIST: &str = "list";
 pub const STATUS: &str = "status";
@@ -68,17 +67,14 @@ const REMOVE_OPTIONS: [&str; 4] = ["token", "pat", "local", "registration"];
 /// reported, since `OpenRunner` does not do what it asks.
 const RUN_OPTIONS: [&str; 2] = ["jitconfig", "startuptype"];
 
-const UPDATE_OPTIONS: [&str; 4] = ["check", "version", "bin-link", "force"];
-
 /// The option of `set`.
 pub const REGISTRATION: &str = "registration";
 
 /// The commands and their options, in the order they are tested.
-const COMMANDS: [(&str, &[&str]); 14] = [
+const COMMANDS: [(&str, &[&str]); 13] = [
     (CONFIGURE, &CONFIGURE_OPTIONS),
     (REMOVE, &REMOVE_OPTIONS),
     (RUN, &RUN_OPTIONS),
-    (UPDATE, &UPDATE_OPTIONS),
     (RELOAD, &[]),
     (LIST, &[]),
     (STATUS, &[]),
@@ -97,7 +93,6 @@ Commands:
  openrunner configure     Configures a registration
  openrunner remove        Unconfigures a registration
  openrunner run           Runs every registration
- openrunner update        Updates the openrunner binary from a signed release
  openrunner reload        Makes the running service read its config file again now
  openrunner list          Lists the registrations on this machine
  openrunner status        Shows what the running service does
@@ -131,12 +126,6 @@ Config Options:
  --uuid string          UUID of a runner that you created on a Forgejo server. --token is then the token that the server showed with it, and the runner keeps its name
  --ca-file string       PEM file with the certificate authority of a Gitea or Forgejo server
  --allow-http           Permit a Gitea or Forgejo server without https. Its tokens, secrets and logs are then not encrypted on the way
-
-Update Options:
- --check                Check whether a newer release exists without changing files
- --version string       Install a specific release version (for example 0.2.0)
- --bin-link path        Override the symlink path replaced by update
- --force                Install even when the target version matches or precedes the current version
 
 Examples:
  Configure a runner non-interactively:
@@ -270,7 +259,13 @@ fn options_of(command: &str) -> Option<&'static [&'static str]> {
 /// The error line for unknown input, pointing at `openrunner --help`.
 #[must_use]
 pub fn unknown_message(line: &CommandLine, unknown: &[String]) -> String {
-    let list = unknown.join(", ");
+    // `--name=value` is not an option, so its whole text arrives here, and
+    // the value can be a credential.
+    let names: Vec<&str> = unknown
+        .iter()
+        .map(|word| word.split_once('=').map_or(word.as_str(), |(name, _)| name))
+        .collect();
+    let list = names.join(", ");
     let help = "For usage refer to: openrunner --help";
     match line.command_name() {
         Some(command) => format!(

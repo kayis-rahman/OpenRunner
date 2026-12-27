@@ -102,10 +102,16 @@ fn check(case: &Value, expected: &Value) {
     assert_ne!(uid, 0, "the permission cases need a user other than root");
     let root = dir.path().to_str().expect("a UTF-8 path").to_owned();
     let found = run(case, &root);
-    if let Some(path) = expected["found"].as_str() {
-        assert_eq!(found.ok(), Some(fill(path, &root)), "{name}");
+    // GitHub's runner also searches relative PATH entries; here they are
+    // skipped, so a recorded relative result is not found at all.
+    let recorded = expected["found"].as_str().map(|path| fill(path, &root));
+    let absolute = recorded.as_deref().filter(|path| path.starts_with('/'));
+    if let Some(path) = absolute {
+        assert_eq!(found.ok().as_deref(), Some(path), "{name}");
     } else {
-        let message = expected["error"]["message"].as_str().expect("an error");
+        let message = expected["error"]["message"]
+            .as_str()
+            .unwrap_or("docker: command not found");
         let error = found.expect_err(name);
         assert!(
             matches!(error, WhichError::NotFound(_)),

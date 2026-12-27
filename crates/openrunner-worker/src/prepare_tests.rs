@@ -447,3 +447,18 @@ fn is_dir_empty_and_check_workspace_empty_handle_files_dotfiles_and_missing() {
         "{err_msg}"
     );
 }
+
+/// Security audit finding 6: the temp folder of a job is private, also when
+/// an earlier job left it open to others.
+#[cfg(unix)]
+#[test]
+fn init_temp_leaves_the_folder_to_its_owner_alone() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let temp = root.path().join("_temp");
+    fs::create_dir(&temp).unwrap();
+    fs::set_permissions(&temp, fs::Permissions::from_mode(0o755)).unwrap();
+    init_temp(&temp).unwrap();
+    let mode = fs::metadata(&temp).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o700);
+}

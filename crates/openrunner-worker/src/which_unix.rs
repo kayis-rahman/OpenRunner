@@ -28,6 +28,11 @@ pub(super) fn search(
     cwd: &str,
     _var: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Option<String>, WhichError> {
+    // The command starts in the job's directory, so a relative entry would
+    // run a file of the checked out repository.
+    if !part.starts_with('/') {
+        return Ok(None);
+    }
     let directory = full_path(cwd, part);
     if !fs::metadata(&directory).is_ok_and(|meta| meta.is_dir()) {
         return Ok(None);

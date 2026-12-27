@@ -19,7 +19,6 @@ use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use tokio::sync::{oneshot, watch};
 
-use crate::auto_update::turned_on;
 use crate::command::Terminal;
 use crate::config::LogLevel;
 use crate::files::{self, Access, FileError};
@@ -712,6 +711,16 @@ impl<W: Work> AppSync<W> {
         }
         terminal.borrow_mut().log(LogLevel::Warn, line)
     }
+}
+
+/// Waits until `signal` changes to true. Without a sender it never does.
+async fn turned_on(signal: &mut watch::Receiver<bool>) {
+    while signal.changed().await.is_ok() {
+        if *signal.borrow_and_update() {
+            return;
+        }
+    }
+    std::future::pending::<()>().await;
 }
 
 #[cfg(test)]

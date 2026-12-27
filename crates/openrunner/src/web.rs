@@ -182,8 +182,6 @@ impl From<OperationError> for Refusal {
             OperationError::Unknown => UNKNOWN_REGISTRATION,
             OperationError::Token => ONE_TOKEN,
             OperationError::Label => LONG_LABEL,
-            OperationError::NoNewVersion => NO_NEW_VERSION,
-            OperationError::CannotInstall => CANNOT_INSTALL,
             OperationError::Connected => APP_CONNECTED,
             OperationError::State => WRONG_STATE,
             OperationError::Restart(error) => error.into(),
@@ -214,8 +212,6 @@ const RESTARTING: Refusal = Refusal::new(StatusCode::CONFLICT, "restarting");
 const UNKNOWN_REGISTRATION: Refusal = Refusal::new(StatusCode::NOT_FOUND, "unknown_registration");
 const ONE_TOKEN: Refusal = Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "one_token");
 const LONG_LABEL: Refusal = Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "long_label");
-const NO_NEW_VERSION: Refusal = Refusal::new(StatusCode::CONFLICT, "no_new_version");
-const CANNOT_INSTALL: Refusal = Refusal::new(StatusCode::CONFLICT, "cannot_install");
 const APP_CONNECTED: Refusal = Refusal::new(StatusCode::CONFLICT, "app_connected");
 const WRONG_STATE: Refusal = Refusal::new(StatusCode::FORBIDDEN, "wrong_state");
 const TIMEOUT: Refusal = Refusal::new(StatusCode::REQUEST_TIMEOUT, "timeout");
@@ -440,7 +436,6 @@ enum Guarded {
 enum Start {
     AddRegistration,
     RemoveRegistration,
-    Update,
     /// Takes the GitHub App that was registered.
     App,
 }
@@ -490,7 +485,6 @@ impl Guarded {
             ["restart"] => Some(Self::Restart),
             ["settings"] => Some(Self::Settings),
             ["operation"] => Some(Self::Operation),
-            ["update"] => Some(Self::Start(Start::Update)),
             ["registrations", "add"] => Some(Self::Start(Start::AddRegistration)),
             ["registrations", "remove"] => Some(Self::Start(Start::RemoveRegistration)),
             ["github-app", "connect"] => Some(Self::ConnectApp),
@@ -704,7 +698,6 @@ async fn started(
     Ok(match start {
         Start::AddRegistration => manager.add_registration(read_as(request).await?)?,
         Start::RemoveRegistration => manager.remove_registration(read_as(request).await?)?,
-        Start::Update => manager.update()?,
         Start::App => manager.finish_connect(read_as(request).await?)?,
     })
 }

@@ -40,8 +40,7 @@ Maskelenen değerler log blokları yüklenmeden veya canlı log akışına gönd
 
 - `rustls` + `aws-lc-rs` kriptografi altyapısını ve işletim sistemi sertifika deposunu (`rustls-platform-verifier`) kullanır.
 - TLS session resumption kapalıdır.
-- `update_url` kesin olarak `https://` şeması ister; query string veya fragment içeren URL'leri reddeder. İndirilen release artifact URL'leri için de `https://` zorunludur.
-- Kendi kendini güncelleme sırasında HTTPS'den düşüren yönlendirmeler ve 5'ten fazla yönlendirme reddedilir.
+- Servis kendi yeni sürümünü hiç indirmez ve kurmaz.
 
 ## Host ve Servis Sertleştirme
 

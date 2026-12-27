@@ -59,7 +59,7 @@ sudo -u openrunner openrunner configure --unattended --url https://github.com/<o
 
 The packages have no `apt` or `dnf` repository and no GPG signature. The `minisign` signature proves their origin.
 
-- **Updates**: `openrunner update`, the web interface, and `auto_update` work as in every other installation. They replace the binary and not the package, so `dpkg -l` and `rpm -q` keep showing the version of the package you installed.
+- **Updates**: Run `deploy/install.sh` again with the new binary. It replaces the binary and not the package, so `dpkg -l` and `rpm -q` keep showing the version of the package you installed.
 - **Installing a newer package**: The running service lets its jobs end and then restarts itself on the new version. A service that you stopped stays stopped. A package never replaces a newer installed version.
 - **Existing `deploy/install.sh` installation**: You can install the package over it. Registrations and settings stay. The package removes `/etc/systemd/system/openrunner.service` when it is the same as its own unit, and keeps a unit that you changed.
 - **Docker**: Install Docker first, so that the `openrunner` user gets into the `docker` group. If you install it later, see [Troubleshooting](updating-and-troubleshooting.md).
@@ -121,7 +121,7 @@ sudo deploy/install.sh --binary ./openrunner-linux-x64 --version <version> --app
 4. Creates `<config_dir>`, `<data_dir>`, `<data_dir>/versions`, and `<data_dir>/versions/<version>` with mode `0750`.
 5. Atomically installs the binary at `<data_dir>/versions/<version>/openrunner` (`0755`) and writes a starter `<config_dir>/config.toml` (`0600`) if one does not already exist.
 6. On SELinux-enforcing systems (`selinuxenabled` succeeds), labels `<data_dir>/versions` as `bin_t` so `systemd` can execute versioned binaries. When running as `root` with `semanage` and `restorecon` available (`policycoreutils-python-utils`), it installs a persistent file context rule and runs `restorecon -RF`; otherwise it falls back to `chcon -R -t bin_t`.
-7. Atomically links `<data_dir>/versions/openrunner` to the installed binary, and `--bin-link` to that link. The service can replace the first link, so it can install an update from its web interface. An installation where `--bin-link` points straight to a version changes to this layout.
+7. Atomically links `<data_dir>/versions/openrunner` to the installed binary, and `--bin-link` to that link. An installation where `--bin-link` points straight to a version changes to this layout.
 8. With `--host-sudo`, atomically writes the sudoers rule `<sudoers_dir>/openrunner` (`0440`).
 9. Installs `deploy/openrunner.service` into `--unit-dir` and reloads `systemd` unless `--no-systemd` is passed. With `--host-sudo`, it writes the drop-in `<unit_dir>/openrunner.service.d/host-sudo.conf` (`0644`) before the reload.
 
@@ -156,7 +156,7 @@ The option writes two files:
 
 A running service gets the drop-in only after `systemctl restart openrunner`. Every job of a host-mode registration can then run any command as `root`, so use the option only for registrations that run trusted workflows.
 
-A later `deploy/install.sh` run without `--host-sudo`, such as a version upgrade, keeps both files. `openrunner update` changes only the binary and the symlink to it. To remove the option, also from an installation with a package:
+A later `deploy/install.sh` run without `--host-sudo`, such as a version upgrade, keeps both files. To remove the option, also from an installation with a package:
 
 ```sh
 sudo rm -f /etc/sudoers.d/openrunner {/etc,/usr/lib}/systemd/system/openrunner.service.d/host-sudo.conf
@@ -184,8 +184,7 @@ openrunner configure --unattended --url https://github.com/<org>/<repo> --token 
 
 The `openrunner` command of Homebrew uses `$HOME/.config/openrunner/config.toml` when `OPENRUNNER_CONFIG` is not set.
 
-- **Updates**: `brew upgrade openrunner`, `openrunner update`, the web interface, and `auto_update` all install a new version. The running service lets its jobs end and then restarts itself. A service that you stopped stays stopped.
-- **Version that Homebrew shows**: `openrunner update`, the web interface, and `auto_update` replace the binary and not the cask, so `brew list --versions` shows the old version until the next `brew upgrade`. Homebrew never replaces a newer installed version.
+- **Updates**: The cask installs the releases of the upstream project, not this build. Do not use it for this build.
 - **Existing `deploy/install-macos.sh` installation**: You can install the cask over it. Registrations and settings stay. The cask refuses an installation that uses other directories.
 - **Quarantine**: The binary has no Apple Developer signature. The cask removes the quarantine mark from its files, because macOS would otherwise hold the service back. Homebrew checks the SHA-256 of the download first.
 
@@ -214,7 +213,7 @@ deploy/install-macos.sh --binary ./openrunner-darwin-arm64 --version <version> -
 | `--version VERSION` | Script default                  | Subdirectory name under `<data_dir>/versions/`                       |
 | `--config-dir DIR`  | `$HOME/.config/openrunner`      | Directory holding `config.toml` (`0600`)                             |
 | `--data-dir DIR`    | `$HOME/.local/share/openrunner` | Runner data directory                                                |
-| `--bin-link PATH`   | `$HOME/.local/bin/openrunner`   | Symlink target updated by `openrunner update`                        |
+| `--bin-link PATH`   | `$HOME/.local/bin/openrunner`   | Symlink that the service starts through              |
 | `--agent-dir DIR`   | `$HOME/Library/LaunchAgents`    | Destination directory for `<label>.plist`                            |
 | `--log-dir DIR`     | `$HOME/Library/Logs/openrunner` | Directory for `openrunner.out.log` and `openrunner.err.log`          |
 | `--label LABEL`     | `com.openrunner.agent`          | `LaunchAgent` label                                                  |

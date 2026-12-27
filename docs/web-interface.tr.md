@@ -127,11 +127,11 @@ Arayüzün dili tarayıcınıza, teması sisteminize göre seçilir. İkisini de
 - **İşler**: Sayfa, web arayüzü veya MCP server açıkken bu servisin çalıştırdığı işleri gösterir. Ayrıntılar: [İş Geçmişi](observability-and-maintenance.tr.md#is-gecmisi).
 - **Kayıtlar**: Her işlemde bir registration token, removal token veya personal access token (PAT) girersiniz. Servis token'ı yalnızca o işlemde kullanır ve kaydetmez. Buradan silinen kaydın `config.toml` içindeki kendi ayarları da silinir. `openrunner remove` bu ayarları dosyada bırakır.
 - **Ayarlar**: Kaydedilen değişiklik dosyadaki yorumları korur. Servis bir değişiklikle başlayamayacaksa değişiklik reddedilir ve dosya olduğu gibi kalır.
-- **Yeniden başlatma ve güncelleme**: Servis yeni iş almaz, çalışan işlerin bitmesini bekler ve ardından yeniden başlar. Ayrıntılar: [Web Arayüzünden Güncelleme](updating-and-troubleshooting.tr.md#web-arayuzunden-guncelleme).
+- **Yeniden başlatma**: Servis yeni iş almaz, çalışan işlerin bitmesini bekler ve ardından yeniden başlar. Ayrıntılar: [Güncellemeden Sonra Servisi Yeniden Başlatma](updating-and-troubleshooting.tr.md#guncellemeden-sonra-servisi-yeniden-baslatma).
 
 ### Ayarlar Sayfası Değiştirmeye İzin Vermiyorsa
 
-Servisin `config.toml` dosyasının dizinine yazabilmesi gerekir. Linux'ta web arayüzünden önceki kurulumlar bu izni vermez. Yeni `deploy/install.sh` betiğini bir kez çalıştırın. Ardından çalışan iş yokken servisi `sudo systemctl restart openrunner` ile yeniden başlatın. `openrunner update`, `systemd` unit'ini değiştirmez.
+Servisin `config.toml` dosyasının dizinine yazabilmesi gerekir. Linux'ta web arayüzünden önceki kurulumlar bu izni vermez. Yeni `deploy/install.sh` betiğini bir kez çalıştırın. Ardından çalışan iş yokken servisi `sudo systemctl restart openrunner` ile yeniden başlatın.
 
 ## MCP Server'ı Açma
 
@@ -207,7 +207,6 @@ JSON ile ayarlanan istemciler genellikle şu biçimi kullanır:
 | `add_registration`    | Evet                 | Repository, organization veya enterprise ekler                                               |
 | `connect_github_app`  | Evet                 | Servisi kendisine ait bir [GitHub App](github-app.tr.md)'e bağlayan sayfanın adresini verir  |
 | `remove_registration` | Evet                 | Kaydı ve `config.toml` içindeki kendi ayarlarını siler                                       |
-| `install_update`      | Evet                 | `get_status` tool'unun gösterdiği yeni sürümü yükler                                         |
 | `get_operation`       | Hayır                | Son kayıt ekleme, kayıt silme veya sürüm yükleme işleminin sonucunu gösterir                 |
 | `restart_service`     | Evet                 | Çalışan işler bitince servisi yeniden başlatır                                               |
 

@@ -24,7 +24,7 @@ ghcr.io/open-runner/openrunner-job
 
 Bütün image'lar Ubuntu 24.04 tabanlıdır ve `root` olarak çalışır. Hepsinde `bash`, `git`, `curl`, `jq`, `make`, `sudo`, `ssh`, `gh`, `upx`, `rsync`, `tar`, `zstd`, `xz`, `zip` ve `unzip` bulunur. Başka paketleri `apt-get update` ve `apt-get install` ile kurun. Bir dilin başka bir sürümü için o dilin action'ını kullanın, örneğin `actions/setup-go`.
 
-`full`, `default_image` ayarının varsayılan değeridir: container içinde çalışan ve image belirtmeyen job'lar onu kullanır. Bu image'ı, ihtiyaç duyan ilk job indirir. Servis açılışta [tool cache sahipliğini](execution-modes.tr.md#tool-cache-sahipligi) onarıyorsa image o sırada iner.
+Adı image vermeyen container job'larının image'ı olan `default_image`, digest ile sabitlenmiş resmi `ubuntu:24.04` image'ıdır. İçinde bir shell'den fazlası pek yoktur. Bu yüzden workflow'da bir image adı verin veya `default_image` ayarını kendi image'ınıza çevirin. İlk ihtiyaç duyan job onu indirir; [tool cache sahibini](execution-modes.tr.md#tool-cache-sahipligi) düzelten servis başlangıcı da indirebilir.
 
 ## Image Kullanma
 
@@ -43,7 +43,7 @@ jobs:
 Container içinde çalışan ve image belirtmeyen bütün job'lar için `default_image` ayarını değiştirin:
 
 ```sh
-openrunner set default_image ghcr.io/open-runner/openrunner-job:full
+openrunner set default_image <image>@sha256:<digest>
 ```
 
 ## Sabit Sürümler

@@ -9,20 +9,17 @@ use std::time::SystemTime;
 use openrunner_worker::node::{NodeArch, host_bundle_spec, host_libc};
 
 use crate::files::FileError;
-use crate::update::{BINARY, VERSIONS};
 
 #[cfg(unix)]
 pub(crate) use std::os::unix::fs::{PermissionsExt, symlink};
 #[cfg(unix)]
 use unix::script_runner;
 #[cfg(unix)]
-pub(crate) use unix::{link_binary, linked_binary, mode, set_mode, unremovable};
+pub(crate) use unix::{mode, set_mode, unremovable};
 #[cfg(windows)]
 use windows::script_runner;
 #[cfg(windows)]
-pub(crate) use windows::{
-    PermissionsExt, link_binary, linked_binary, mode, set_mode, symlink, unremovable,
-};
+pub(crate) use windows::{PermissionsExt, mode, set_mode, symlink, unremovable};
 
 /// The absolute path `path`, which starts with a slash, as every system
 /// takes it.
@@ -52,22 +49,6 @@ pub(crate) fn host_env() -> Vec<(String, String)> {
     } else {
         vec![("PATH".to_owned(), shell_path())]
     }
-}
-
-/// The path below `dir` through which the binary of the installed version
-/// starts; `name` is what an update replaces.
-pub(crate) fn bin_link(dir: &Path, name: &str) -> PathBuf {
-    let link = dir.join(name);
-    if cfg!(windows) {
-        link.join(BINARY)
-    } else {
-        link
-    }
-}
-
-/// The path of the binary of `version` in the data directory `data`.
-pub(crate) fn installed_binary(data: &Path, version: &str) -> PathBuf {
-    data.join(VERSIONS).join(version).join(BINARY)
 }
 
 /// The file that is the program `docker` of the directory `dir`.
@@ -124,20 +105,8 @@ pub(crate) fn not_text() -> OsString {
 #[cfg(unix)]
 mod unix {
     use std::fs::{self, Permissions};
-    use std::os::unix::fs::{PermissionsExt, symlink};
-    use std::path::{Path, PathBuf};
-
-    /// Makes `link` lead to `binary`, whatever it led to before.
-    pub(crate) fn link_binary(binary: &Path, link: &Path) {
-        let next = link.with_extension("next");
-        symlink(binary, &next).unwrap();
-        fs::rename(next, link).unwrap();
-    }
-
-    /// The binary that `link` leads to.
-    pub(crate) fn linked_binary(link: &Path) -> PathBuf {
-        fs::read_link(link).unwrap()
-    }
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::Path;
 
     /// The permission bits of `path`.
     pub(crate) fn mode(path: &Path) -> u32 {
@@ -173,18 +142,7 @@ mod windows {
     use std::path::{Path, PathBuf};
     use std::process::Command;
 
-    use openrunner_windows::{junction, readers, security};
-
-    /// Makes `link` lead to `binary`, whatever it led to before.
-    pub(crate) fn link_binary(binary: &Path, link: &Path) {
-        junction::point(link.parent().unwrap(), binary.parent().unwrap()).unwrap();
-    }
-
-    /// The binary that `link` leads to.
-    pub(crate) fn linked_binary(link: &Path) -> PathBuf {
-        let version = fs::read_link(link.parent().unwrap()).unwrap();
-        version.join(link.file_name().unwrap())
-    }
+    use openrunner_windows::{readers, security};
 
     /// Every account, in the form that the tool of the system takes.
     const EVERYONE: &str = "*S-1-1-0";

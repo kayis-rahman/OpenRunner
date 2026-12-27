@@ -127,11 +127,11 @@ The language follows your browser and the theme follows your system. You can cha
 - **Jobs**: The page shows the jobs that this service ran while the web interface or the MCP server was on. See [Job History](observability-and-maintenance.md#job-history).
 - **Registrations**: You type a registration token, a removal token, or a personal access token (PAT) each time. The service uses it for that one step and does not save it. Removing a registration here also deletes its own values from `config.toml`. `openrunner remove` leaves them in the file.
 - **Settings**: A saved change keeps the comments of the file. If the service could not start with a change, it refuses the change and leaves the file as it is.
-- **Restart and update**: The service takes no new job, waits for the running jobs, and then restarts. See [Updating from the Web Interface](updating-and-troubleshooting.md#updating-from-the-web-interface).
+- **Restart**: The service takes no new job, waits for the running jobs, and then restarts. See [Restarting the Service After Update](updating-and-troubleshooting.md#restarting-the-service-after-update).
 
 ### The Settings Page Is Read-Only
 
-The service needs write access to the directory of `config.toml`. On Linux, an installation from before the web interface does not give it. Run the new `deploy/install.sh` once, then restart the service with `sudo systemctl restart openrunner` when no job runs. `openrunner update` does not change the `systemd` unit.
+The service needs write access to the directory of `config.toml`. On Linux, an installation from before the web interface does not give it. Run the new `deploy/install.sh` once, then restart the service with `sudo systemctl restart openrunner` when no job runs.
 
 ## Turning On the MCP Server
 
@@ -207,7 +207,6 @@ Clients with a JSON configuration often take this form:
 | `add_registration`    | Yes               | Adds a repository, an organization, or an enterprise                                                |
 | `connect_github_app`  | Yes               | Gives the address of a page that connects the service with a [GitHub App](github-app.md) of its own |
 | `remove_registration` | Yes               | Removes a registration and its own values in `config.toml`                                          |
-| `install_update`      | Yes               | Installs the newer version that `get_status` shows                                                  |
 | `get_operation`       | No                | Shows the result of the last added or removed registration or installed version                     |
 | `restart_service`     | Yes               | Restarts the service after its running jobs                                                         |
 

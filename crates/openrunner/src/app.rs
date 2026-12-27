@@ -29,7 +29,6 @@ use tokio::task::LocalSet;
 
 use crate::access::Access;
 use crate::app_sync::{AppSync, Live, Marks, Pace, Source};
-use crate::auto_update::AutoUpdate;
 use crate::cache_server::{CacheServer, CacheServing};
 use crate::cli::{self, CommandLine, NotText};
 use crate::command::{AccessError, CommandSettings, Terminal, UnknownServer};
@@ -63,8 +62,7 @@ use crate::service_log::ServiceLog;
 use crate::settings::SettingsStore;
 use crate::settings_command::{self, SetError};
 use crate::setup::{CurrentSettings, JobSettings};
-use crate::updates::{Download, Looks, Updates};
-use crate::{app_listen, jit, job, job_images, mcp, reload, token, update, web};
+use crate::{app_listen, jit, job, job_images, mcp, reload, token, web};
 
 /// The directory under the data directory where each job writes its log
 /// blocks until they are uploaded.
@@ -140,8 +138,6 @@ pub enum AppError {
     #[error(transparent)]
     Registration(#[from] RegistrationError),
     #[error(transparent)]
-    Update(#[from] update::UpdateError),
-    #[error(transparent)]
     Request(#[from] RequestError),
     #[error(transparent)]
     List(#[from] ListError),
@@ -182,7 +178,7 @@ pub fn run<T: Terminal + 'static>(
         terminal.write(cli::USAGE)?;
         return Ok(0);
     }
-    if line.has_flag("version") && !line.has_command(cli::UPDATE) {
+    if line.has_flag("version") {
         terminal.write(&format!("{}\n", env!("CARGO_PKG_VERSION")))?;
         return Ok(0);
     }
@@ -203,9 +199,6 @@ fn dispatch<T: Terminal + 'static>(
     }
     if line.has_command(cli::REMOVE) {
         return remove(line, env, config_path, terminal);
-    }
-    if line.has_command(cli::UPDATE) {
-        return run_update(&line, &env, config_path, terminal);
     }
     if line.has_command(cli::RUN) {
         let command = CommandSettings::new(line.args, line.flags, env.clone(), terminal);
@@ -348,6 +341,23 @@ fn ask_service<T: Terminal>(
     Ok(exit_code(runtime()?.block_on(answered)?))
 }
 
+/// Whether `name` is an input of the runner itself. Its values hold the
+/// runner's credentials, so no job step inherits them.
+fn is_private(name: &str) -> bool {
+    READ_PREFIXES.iter().any(|prefix| {
+        name.get(..prefix.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+    })
+}
+
+/// The environment jobs start from: `env` without the runner's own inputs.
+fn job_environment(env: &[(String, String)]) -> Vec<(String, String)> {
+    env.iter()
+        .filter(|(name, _)| !is_private(name))
+        .cloned()
+        .collect()
+}
+
 /// The UTF-8 environment. A value `OpenRunner` reads that is not text is
 /// refused; any other such value is not looked at.
 fn environment(
@@ -368,11 +378,7 @@ fn environment(
 }
 
 fn is_read(name: &str) -> bool {
-    let prefixed = READ_PREFIXES.iter().any(|prefix| {
-        name.get(..prefix.len())
-            .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
-    });
-    prefixed
+    is_private(name)
         || HTTP_VARIABLES.contains(&name)
         || PROXY_VARIABLES
             .iter()
@@ -503,26 +509,6 @@ where
     Ok(0)
 }
 
-fn run_update<T: Terminal>(
-    line: &CommandLine,
-    env: &[(String, String)],
-    config_path: &Path,
-    mut terminal: T,
-) -> Result<u8, AppError> {
-    let config = load_config(config_path, env)?;
-    let options = update::options_from_cli(
-        line,
-        &config,
-        env!("CARGO_PKG_VERSION"),
-        std::env::consts::OS,
-        std::env::consts::ARCH,
-    )?;
-    let proxies = proxies(env, &mut terminal)?;
-    let client = download(env, proxies)()?;
-    runtime()?.block_on(update::run(&client, &options, &mut terminal))?;
-    Ok(0)
-}
-
 /// `run`: serves every registration until each one ends or a stop signal
 /// comes, and waits for one while there is none. A new binary behind the
 /// link of this process drains the registrations, and the process then runs
@@ -606,16 +592,15 @@ fn start_serving<T: Terminal + 'static>(
         }
     };
     let (proxies, client, policy) = client(env, &mut *terminal.borrow_mut())?;
-    let host = runner_host(&config, env, &proxies, policy, &listen)?;
+    let host = runner_host(&config, env, &proxies, policy, &listen, jit_config)?;
     let machine = Rc::new(RefCell::new(host::detect(&config)?));
-    let (auto_update, updates_itself) = watch::channel(may_update(jit_config, &config));
     let (github_app_sync, syncs_app) = watch::channel(config.github_app_sync);
     let in_use = InUse {
         jobs: host.jobs.clone(),
+        env: env.to_vec(),
         access: Rc::clone(&listen.access),
         log_level,
         log_format,
-        auto_update,
         github_app_sync,
         host: Rc::clone(&machine),
     };
@@ -637,12 +622,6 @@ fn start_serving<T: Terminal + 'static>(
         policy,
         pause: |wait| wait,
     };
-    let updates = Rc::new(Updates::new(
-        installed.as_ref().map(Installed::link),
-        &config.data_dir,
-        Rc::clone(&settings),
-        download(env, proxies),
-    ));
     // Only the process that follows the registrations opens and closes
     // them for the GitHub App.
     let app_sync = followed.as_ref().map(|_| AppFollowing {
@@ -657,7 +636,6 @@ fn start_serving<T: Terminal + 'static>(
         AppStore::new(&config.data_dir),
         machine,
         Rc::clone(&settings),
-        Rc::clone(&updates),
     );
     let watched = Watched {
         app_sync,
@@ -666,8 +644,6 @@ fn start_serving<T: Terminal + 'static>(
         settings,
         operations,
         worker,
-        updates,
-        updates_itself,
         reloader: followed.map(|followed| {
             Reloader::new(config_path, config_file, config, in_use, followed, requests)
         }),
@@ -678,17 +654,13 @@ fn start_serving<T: Terminal + 'static>(
     after_serving(installed.as_ref(), exit, terminal)
 }
 
-/// Whether the process starts with `auto_update` on. The process of a JIT
-/// config serves once and never restarts, so it installs nothing.
-fn may_update(jit_config: Option<&str>, config: &Config) -> bool {
-    jit_config.is_none() && config.auto_update
-}
-
-/// Makes the client that loads new versions through `proxies` with the
-/// request settings of `env`.
-fn download(env: &[(String, String)], proxies: Proxies) -> Download {
-    let settings = http::Settings::from_env(&|name| lookup(env, name));
-    Box::new(move || http::download_client(&proxies, &settings, update::MAX_REDIRECTS))
+/// What no job may show of the process: the proxy passwords and the
+/// credentials of its JIT config.
+fn host_secrets(proxies: &Proxies, jit_config: Option<&str>) -> Vec<String> {
+    let passwords = proxies.passwords().into_iter().map(str::to_owned);
+    passwords
+        .chain(jit_config.into_iter().flat_map(jit::secrets))
+        .collect()
 }
 
 /// The local cache server of `config`, which starts with the first job that
@@ -715,13 +687,14 @@ struct Listen {
 
 impl Listen {
     /// Fails when the web interface is on and has no login. A JIT config has
-    /// no web interface, so its login is not looked at.
+    /// no web interface and no metrics listener, so the login is not looked
+    /// at and nothing listens beside the job.
     fn of(jit_config: Option<&str>, config: &Config) -> Result<Self, ConfigError> {
         if jit_config.is_none() {
             config.check_serving()?;
         }
         Ok(Self {
-            metrics: config.metrics_listen,
+            metrics: config.metrics_listen.filter(|_| jit_config.is_none()),
             web: config.web_listen.filter(|_| jit_config.is_none()),
             access: Rc::new(Access::new(config)),
             owns_data: jit_config.is_none(),
@@ -835,9 +808,6 @@ struct Watched<'a> {
     settings: Rc<SettingsStore>,
     operations: Operations,
     worker: Worker,
-    updates: Rc<Updates>,
-    /// Whether the process installs a new version without a request.
-    updates_itself: watch::Receiver<bool>,
     /// There in the process that keeps the registrations of the GitHub App.
     app_sync: Option<AppFollowing>,
     reloader: Option<Reloader>,
@@ -941,6 +911,7 @@ fn runner_host(
     proxies: &Proxies,
     policy: vss::Policy,
     listen: &Listen,
+    jit_config: Option<&str>,
 ) -> Result<Host, AppError> {
     let detected = host::detect(config)?;
     let identity = Identity {
@@ -953,14 +924,14 @@ fn runner_host(
     let jobs = JobSettings {
         pages: config.data_dir.join(PAGES),
         feed_client: http::upgrade_client(proxies)?,
-        host_secrets: proxies.passwords().into_iter().map(str::to_owned).collect(),
+        host_secrets: host_secrets(proxies, jit_config),
         policy,
         pause: |wait| wait,
         renew_interval: job::RENEW_INTERVAL,
         clock: SystemTime::now,
         machine_name: detected.default_name,
         image: config.default_image.clone(),
-        env: env.to_vec(),
+        env: job_environment(env),
         cwd: current_dir()?,
         work: config.data_dir.join(WORK),
         externals: config.data_dir.join(EXTERNALS),
@@ -1053,12 +1024,6 @@ fn serve_until_stopped<T: Terminal + 'static>(
             jobs.clock,
             terminal,
         );
-        let auto_update = AutoUpdate {
-            manager: Rc::clone(&manager),
-            updates: watched.updates,
-            is_on: watched.updates_itself,
-            is_shown: listen.web.is_some(),
-        };
         let servers = Servers::bind(listen, &jobs.metrics, manager).await?;
         servers.announce(terminal)?;
         let service = Service {
@@ -1086,7 +1051,6 @@ fn serve_until_stopped<T: Terminal + 'static>(
                 follow_settings(watched.reloader, status, terminal),
                 prune_history(history, jobs.clock, terminal),
                 jobs.gate.follow(&jobs.env, terminal),
-                auto_update.follow(Looks::DAILY, terminal),
                 Box::pin(app_sync),
             )
             .map(|_| ())

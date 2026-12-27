@@ -420,21 +420,6 @@ fn remove_runs_on_the_registrations_of_the_data_directory() {
     );
 }
 
-#[test]
-fn update_command_validates_options_before_network() {
-    let (result, _) = run_with(&["update", "--version"], Vec::new());
-    assert!(matches!(
-        result,
-        Err(AppError::Update(update::UpdateError::InvalidVersion(_)))
-    ));
-
-    let (result, _) = run_with(&["update", "--bin-link", "/"], Vec::new());
-    assert!(matches!(
-        result,
-        Err(AppError::Update(update::UpdateError::Config(_)))
-    ));
-}
-
 /// A directory of an ended job in `history`, which holds one byte.
 fn ended_job(history: &Path, name: &str) -> PathBuf {
     let job = history.join(name);
@@ -486,7 +471,7 @@ async fn a_process_without_the_data_directory_removes_no_job() {
 fn web_and_history(jit_config: Option<&str>, config: &Config) -> (bool, bool) {
     let listen = Listen::of(jit_config, config).unwrap();
     let policy = vss::Policy::connection(0);
-    let host = runner_host(config, &[], &Proxies::default(), policy, &listen).unwrap();
+    let host = runner_host(config, &[], &Proxies::default(), policy, &listen, None).unwrap();
     (listen.web.is_some(), host.jobs.get().history.is_on())
 }
 
@@ -512,7 +497,7 @@ fn only_the_cache_server_of_the_service_touches_the_local_caches() {
     let of = |jit_config| {
         let listen = Listen::of(jit_config, &config).unwrap();
         let policy = vss::Policy::connection(0);
-        let host = runner_host(&config, &[], &Proxies::default(), policy, &listen);
+        let host = runner_host(&config, &[], &Proxies::default(), policy, &listen, None);
         host.unwrap().jobs.get()
     };
     let jobs = of(None);
@@ -665,4 +650,66 @@ fn metrics_endpoint_responds_while_serving() {
         "{}",
         result.1
     );
+}
+
+/// The settings of the jobs of a process that starts with `env` and
+/// `jit_config`.
+fn job_settings(env: &[(String, String)], jit_config: Option<&str>) -> Rc<JobSettings> {
+    let config = crate::access::tests::settings(None);
+    let listen = Listen::of(jit_config, &config).unwrap();
+    let policy = vss::Policy::connection(0);
+    let proxies = Proxies::default();
+    let host = runner_host(&config, env, &proxies, policy, &listen, jit_config);
+    host.unwrap().jobs.get()
+}
+
+/// Security audit finding 1: no job step gets the inputs or the settings of
+/// the runner, which hold its credentials.
+#[test]
+fn no_job_inherits_the_inputs_of_the_runner() {
+    let env = [
+        ("ACTIONS_RUNNER_INPUT_JITCONFIG", "a"),
+        ("actions_runner_input_pat", "b"),
+        ("OPENRUNNER_WEB_ADMIN_PASSWORD_HASH", "c"),
+        ("ACTIONS_RUNNER_HOOK_JOB_STARTED", "/hook.sh"),
+        ("PATH", "/usr/bin"),
+    ]
+    .map(|(name, value)| (name.to_owned(), value.to_owned()));
+    let jobs = job_settings(&env, None);
+    assert_eq!(jobs.env, env[3..]);
+}
+
+/// Security audit finding 4: every job masks the one-job key and its private
+/// numbers, which its steps can read from the process list.
+#[test]
+fn every_job_masks_the_jit_config_and_its_private_key() {
+    let value = crate::jit::tests::encode_owned(&crate::jit::tests::valid_files());
+    let jobs = job_settings(&[], Some(&value));
+    assert!(jobs.host_secrets.contains(&value));
+    let (_, key) = crate::jit::tests::valid_files()
+        .into_iter()
+        .find(|(name, _)| name == ".credentials_rsaparams")
+        .unwrap();
+    let key: serde_json::Value = serde_json::from_slice(&key).unwrap();
+    for name in ["d", "p", "q", "dp", "dq", "inverseQ"] {
+        let number = key[name].as_str().unwrap().to_owned();
+        assert!(jobs.host_secrets.contains(&number), "{name}");
+    }
+    assert!(
+        !jobs
+            .host_secrets
+            .contains(&key["modulus"].as_str().unwrap().to_owned())
+    );
+}
+
+/// Security audit finding 8: nothing listens beside a one-job process.
+#[test]
+fn a_jit_config_opens_no_metrics_listener() {
+    let mut config = crate::access::tests::settings(None);
+    config.metrics_listen = "127.0.0.1:0".parse().ok();
+    assert_eq!(
+        Listen::of(None, &config).unwrap().metrics,
+        config.metrics_listen
+    );
+    assert_eq!(Listen::of(Some("jit"), &config).unwrap().metrics, None);
 }

@@ -230,20 +230,12 @@ fn the_words_after_set_are_values_and_no_commands() {
     assert_eq!(parsed.unknown(), owned(&["force"]));
 }
 
+/// Security audit finding 4: an option written with `=` is refused without
+/// its value, which can be the one-job key.
 #[test]
-fn update_accepts_its_options_and_rejects_others() {
-    let parsed = line(&[
-        "UPDATE",
-        "--check",
-        "--force",
-        "--version",
-        "0.2.0",
-        "--bin-link",
-        "/usr/local/bin/openrunner",
-    ]);
-    assert!(parsed.has_command("update"));
-    assert_eq!(parsed.unknown(), Vec::<String>::new());
-
-    let bad = line(&["update", "--url", "https://example.test", "--local"]);
-    assert_eq!(bad.unknown(), owned(&["local", "url"]));
+fn the_value_of_an_option_written_with_an_equals_sign_is_not_shown() {
+    let parsed = line(&["run", "--jitconfig=secret-value"]);
+    let message = unknown_message(&parsed, &parsed.unknown());
+    assert!(message.contains("'jitconfig'"), "{message}");
+    assert!(!message.contains("secret-value"), "{message}");
 }

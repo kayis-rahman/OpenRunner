@@ -423,7 +423,9 @@ impl<'q, S: Sender> Timeline<'q, S> {
     /// # Errors
     ///
     /// `Io` when a block file cannot be written.
-    pub fn issue(&mut self, step: &mut StepRun, issue: Issue) -> Result<Option<u64>, LogError> {
+    pub fn issue(&mut self, step: &mut StepRun, mut issue: Issue) -> Result<Option<u64>, LogError> {
+        issue.title = issue.title.map(|title| self.mask(&title));
+        issue.file = issue.file.map(|file| self.mask(&file));
         let Some(cut) = self.cut(&issue.message) else {
             return Ok(None);
         };

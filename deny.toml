@@ -1,0 +1,9 @@
+# Read by `cargo deny check advisories sources`, which CI runs.
+[advisories]
+version = 2
+# A crate that its author withdrew fails the check, not only a known vulnerability.
+yanked = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

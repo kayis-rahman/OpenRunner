@@ -120,7 +120,7 @@ async fn each_kind_of_setting_comes_back_as_it_was_written() {
         "max_concurrent_jobs": 2,
         "min_free_disk": "10GB",
         "fork_pull_requests_disabled": ["a", "b"],
-        "auto_update": true,
+        "github_app_sync": true,
         "execution_mode": "container",
         "log_level": "debug",
         "web_url": "https://runner.example.com",
@@ -295,7 +295,7 @@ async fn the_cache_server_can_have_no_value_and_get_none_again() {
     for (key, value) in [
         ("cache_server", json!("")),
         ("cache_server", json!("true")),
-        ("auto_update", json!(null)),
+        ("github_app_sync", json!(null)),
     ] {
         let error = file.refused(json!({ "settings": { key: value } })).await;
         assert!(
@@ -387,8 +387,8 @@ async fn a_value_the_service_cannot_use_is_refused() {
         ("max_concurrent_jobs", json!("2")),
         ("max_concurrent_jobs", json!(0.5)),
         ("min_free_disk", json!(10)),
-        ("auto_update", json!("true")),
-        ("auto_update", json!(1)),
+        ("github_app_sync", json!("true")),
+        ("github_app_sync", json!(1)),
         ("fork_pull_requests_disabled", json!(["a", 1])),
     ] {
         let error = file.refused(json!({ "settings": { key: value } })).await;

@@ -11,7 +11,6 @@ import { latest, told } from "../operation.js";
 import { requestOf, textFor } from "../registrations.js";
 import { aboutAll, askedFor, ordered, placeOf, queryOf } from "../jobs.js";
 import { changeOf, grouped, ownFields, refusedValue, risksOf, stateFor } from "../settings.js";
-import { aboutUpdate } from "../system.js";
 import { TEXTS, ago, clock, elapsed } from "../texts.js";
 
 const TIME = "2026-01-02T03:04:05.1234567Z ";
@@ -310,7 +309,7 @@ const VIEW = {
     { key: "max_concurrent_jobs", kind: "count", value: 0, locked: false },
     { key: "fork_pull_requests_disabled", kind: "names", value: ["b", "a"], locked: false },
     { key: "log_level", kind: { choice: ["info", "debug"] }, value: "info", locked: true },
-    { key: "auto_update", kind: "switch", value: false, locked: false },
+    { key: "github_app_sync", kind: "switch", value: false, locked: false },
     { key: "cache_server", kind: "optional_switch", value: null, locked: false },
   ],
   registrations: [
@@ -350,7 +349,7 @@ function held(settings = {}, registrations = {}) {
         max_concurrent_jobs: "0",
         fork_pull_requests_disabled: ["a", "b"],
         log_level: "info",
-        auto_update: false,
+        github_app_sync: false,
         cache_server: "",
         ...settings,
       }),
@@ -392,8 +391,8 @@ test("only what the reader changed goes to the server", () => {
     '{"revision":"r1","settings":{"max_concurrent_jobs":2},"registrations":{}}',
   );
   assert.equal(
-    sent({ auto_update: true }),
-    '{"revision":"r1","settings":{"auto_update":true},"registrations":{}}',
+    sent({ github_app_sync: true }),
+    '{"revision":"r1","settings":{"github_app_sync":true},"registrations":{}}',
   );
   assert.equal(
     sent({ cache_server: "false" }),
@@ -573,14 +572,12 @@ test("each refused change has a text of its own", () => {
     "app_connected",
     "bad_request",
     "broken_file",
-    "cannot_install",
     "cannot_serve",
     "cannot_start",
     "file_changed",
     "invalid_setting",
     "locked",
     "long_label",
-    "no_new_version",
     "no_restart",
     "one_token",
     "operation_runs",
@@ -716,7 +713,6 @@ function toldInEnglish(more) {
 test("the reader is told how each operation goes and why it failed", () => {
   for (const code of [
     "app_connected",
-    "bad_release",
     "broken_registration",
     "code_refused",
     "files_left",
@@ -729,11 +725,8 @@ test("the reader is told how each operation goes and why it failed", () => {
     "name_taken",
     "no_group",
     "no_labels",
-    "not_installed",
     "not_saved",
-    "not_trusted",
     "old_stays",
-    "release_unreachable",
     "settings_kept",
     "taken_on_github",
     "token_refused",
@@ -748,7 +741,7 @@ test("the reader is told how each operation goes and why it failed", () => {
   for (const state of ["running", "done", "failed"]) {
     assert.ok(toldInEnglish({ kind: "connect", state }).startsWith(TEXTS.en[`operation.connect.${state}`]));
   }
-  for (const kind of ["add", "remove", "update"]) {
+  for (const kind of ["add", "remove"]) {
     for (const state of ["running", "done", "failed"]) {
       const text = TEXTS.en[`operation.${kind}.${state}`].replace("{name}", "a");
       assert.equal(toldInEnglish({ kind, state }), text);
@@ -874,16 +867,6 @@ test("the last read of the repositories of the App is told, also when it failed"
       assert.ok(TEXTS[language][key], `${language} ${key}`);
     }
   }
-});
-
-test("a new version is offered only where the service can install it", () => {
-  const found = { new_version: "2.0.0", can_update: true };
-  assert.equal(aboutUpdate({ new_version: null, can_update: true }, null), "update.none");
-  assert.equal(aboutUpdate(found, null), "update.about");
-  assert.equal(aboutUpdate({ ...found, can_update: false }, null), "update.impossible");
-  assert.equal(aboutUpdate(found, { state: "failed" }), "update.about");
-  assert.equal(aboutUpdate(found, { state: "running" }), null);
-  assert.equal(aboutUpdate({ ...found, new_version: null }, { state: "done" }), null);
 });
 
 test("each text is there in both languages with the same values", () => {
