@@ -139,7 +139,7 @@ mod windows {
     use std::fs::{self, OpenOptions, Permissions};
     use std::io;
     use std::os::windows::fs::{OpenOptionsExt, symlink_dir, symlink_file};
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
     use std::process::Command;
 
     use openrunner_windows::{readers, security};
