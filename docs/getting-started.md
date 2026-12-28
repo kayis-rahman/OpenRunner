@@ -5,43 +5,21 @@ This guide gets an OpenRunner instance installed, registered, and executing jobs
 ## Prerequisites
 
 - A `github.com` repository, organization, or enterprise where you can create a runner registration token.
-- `minisign` installed to verify release signatures before running the downloaded binary.
+- A checkout of [this fork](https://github.com/kayis-rahman/OpenRunner) and what its [locked build](https://github.com/kayis-rahman/OpenRunner/blob/main/FORK.md#the-locked-build) needs.
 - Optional: Docker if your workflows use `container:`, `services:`, or Docker/Dockerfile actions. Plain jobs run directly on the host without Docker under the default `auto` execution mode.
 
-!!! tip "Debian, Ubuntu, RHEL, AlmaLinux, and Fedora"
-    Each release also has `.deb` and `.rpm` packages. One command installs OpenRunner and starts the service, and you continue with [step 3](#3-add-a-registration). See [Linux Packages](installation.md#linux-packages-deb-and-rpm).
+## 1. Build the Binary
 
-!!! tip "macOS with Homebrew"
-    `brew install --cask KilimcininKorOglu/tap/openrunner` installs OpenRunner and starts the service, and you continue with [step 3](#3-add-a-registration). See [Homebrew](installation.md#homebrew).
+This fork publishes no releases, so build the binary from its source. Do not install a download or a Homebrew cask of the upstream project: it is not this fork's code.
 
-!!! tip "Windows"
-    `install.ps1` from the release installs OpenRunner and starts the service, and you continue with [step 3](#3-add-a-registration). See [Windows](installation.md#windows).
+```sh
+git clone https://github.com/kayis-rahman/OpenRunner.git
+cd OpenRunner
+```
 
-## 1. Download and Verify the Release Binary
+On Linux and macOS, run the [locked build](https://github.com/kayis-rahman/OpenRunner/blob/main/FORK.md#the-locked-build) on a computer and account that run no CI jobs. The commands below expect the binary at `$HOME/openrunner-build/openrunner`. On a separate server, copy the binary there and check out the same commit for the install scripts.
 
-Download the binary matching your host architecture (`openrunner-linux-x64`, `openrunner-linux-arm64`, or `openrunner-darwin-arm64`), its `.minisig` signature file, `SHA256SUMS`, and `SHA256SUMS.minisig` from the repository Releases page.
-
-Verify the checksums and binary signature with the embedded OpenRunner public key:
-
-=== "Linux (`x64` / `arm64`)"
-
-    ```sh
-    minisign -Vm SHA256SUMS -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-    sha256sum -c SHA256SUMS --ignore-missing
-    minisign -Vm openrunner-linux-x64 -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-    chmod +x openrunner-linux-x64
-    ```
-
-=== "macOS (Apple Silicon)"
-
-    ```sh
-    minisign -Vm SHA256SUMS -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-    shasum -a 256 -c SHA256SUMS --ignore-missing
-    minisign -Vm openrunner-darwin-arm64 -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-    chmod +x openrunner-darwin-arm64
-    ```
-
-Replace `openrunner-linux-x64` with `openrunner-linux-arm64` on Linux ARM64 hosts.
+The locked build does not cover Windows. [Build the Windows binary from source](installation.md#windows-binary), install it as [Windows](installation.md#windows) describes, and continue with [step 3](#3-add-a-registration).
 
 ## 2. Install the System Files and Service
 
@@ -50,8 +28,8 @@ Both deploy scripts run in dry-run mode by default so you can inspect every acti
 === "Linux (`systemd`)"
 
     ```sh
-    sudo deploy/install.sh --binary ./openrunner-linux-x64 --version <version>
-    sudo deploy/install.sh --binary ./openrunner-linux-x64 --version <version> --apply
+    sudo deploy/install.sh --binary "$HOME/openrunner-build/openrunner" --version <version>
+    sudo deploy/install.sh --binary "$HOME/openrunner-build/openrunner" --version <version> --apply
     ```
 
     This creates the `openrunner` user (adding it to the `docker` group if present), creates `/etc/openrunner/config.toml` (`0600`), installs `/var/lib/openrunner/versions/<version>/openrunner`, links `/usr/local/bin/openrunner`, applies SELinux `bin_t` labels if enforcing, and installs `openrunner.service`.
@@ -59,8 +37,8 @@ Both deploy scripts run in dry-run mode by default so you can inspect every acti
 === "macOS (`LaunchAgent`)"
 
     ```sh
-    deploy/install-macos.sh --binary ./openrunner-darwin-arm64 --version <version>
-    deploy/install-macos.sh --binary ./openrunner-darwin-arm64 --version <version> --apply
+    deploy/install-macos.sh --binary "$HOME/openrunner-build/openrunner" --version <version>
+    deploy/install-macos.sh --binary "$HOME/openrunner-build/openrunner" --version <version> --apply
     ```
 
     This installs `$HOME/.local/share/openrunner/versions/<version>/openrunner`, writes `$HOME/.config/openrunner/config.toml` (`0600`), links `$HOME/.local/bin/openrunner`, and installs and loads `com.openrunner.agent`.

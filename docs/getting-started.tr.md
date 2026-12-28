@@ -5,43 +5,21 @@ Bu kılavuz Linux (`x64` veya `arm64`), Apple Silicon macOS (`arm64`) veya Windo
 ## Ön Koşullar
 
 - Runner registration token oluşturabileceğiniz bir `github.com` repository, organization veya enterprise.
-- İndirilen release binary'sinin imzasını doğrulamak için `minisign`.
+- [Bu fork'un](https://github.com/kayis-rahman/OpenRunner) bir checkout'u ve [kilitli derlemesinin](https://github.com/kayis-rahman/OpenRunner/blob/main/FORK.md#the-locked-build) gerektirdikleri.
 - İsteğe bağlı: Workflow'larınız `container:`, `services:` veya Docker/Dockerfile action kullanıyorsa Docker. Varsayılan `auto` çalışma modunda düz job'lar Docker olmadan doğrudan host üzerinde çalışır.
 
-!!! tip "Debian, Ubuntu, RHEL, AlmaLinux ve Fedora"
-    Her release'te `.deb` ve `.rpm` paketleri de vardır. Tek komut OpenRunner'ı kurar ve servisi başlatır, siz [3. adımdan](#3-kayt-ekleyin) devam edersiniz. Bkz. [Linux Paketleri](installation.tr.md#linux-paketleri-deb-ve-rpm).
+## 1. Binary'yi Derleyin
 
-!!! tip "Homebrew ile macOS"
-    `brew install --cask KilimcininKorOglu/tap/openrunner` komutu OpenRunner'ı kurar ve servisi başlatır, siz [3. adımdan](#3-kayt-ekleyin) devam edersiniz. Bkz. [Homebrew](installation.tr.md#homebrew).
+Bu fork release yayınlamaz, bu yüzden binary'yi fork'un kaynağından derleyin. Asıl projenin indirilen dosyalarını veya Homebrew cask'ını kurmayın: bunlar bu fork'un kodu değildir.
 
-!!! tip "Windows"
-    Release'teki `install.ps1` OpenRunner'ı kurar ve servisi başlatır, siz [3. adımdan](#3-kayt-ekleyin) devam edersiniz. Bkz. [Windows](installation.tr.md#windows).
+```sh
+git clone https://github.com/kayis-rahman/OpenRunner.git
+cd OpenRunner
+```
 
-## 1. Release Binary'sini İndirin ve Doğrulayın
+Linux ve macOS'ta [kilitli derlemeyi](https://github.com/kayis-rahman/OpenRunner/blob/main/FORK.md#the-locked-build) CI job'ı çalıştırmayan bir bilgisayarda ve hesapta çalıştırın. Aşağıdaki komutlar binary'yi `$HOME/openrunner-build/openrunner` yolunda bekler. Sunucu ayrı bir makineyse binary'yi oraya kopyalayın ve kurulum script'leri için aynı commit'i checkout edin.
 
-GitHub Releases sayfasından sisteminize uygun binary'yi (`openrunner-linux-x64`, `openrunner-linux-arm64` veya `openrunner-darwin-arm64`), `.minisig` imza dosyasını, `SHA256SUMS` dosyasını ve `SHA256SUMS.minisig` dosyasını indirin.
-
-Gömülü OpenRunner public key'i ile checksum ve imzayı doğrulayın:
-
-=== "Linux (`x64` / `arm64`)"
-
-    ```sh
-    minisign -Vm SHA256SUMS -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-    sha256sum -c SHA256SUMS --ignore-missing
-    minisign -Vm openrunner-linux-x64 -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-    chmod +x openrunner-linux-x64
-    ```
-
-=== "macOS (Apple Silicon)"
-
-    ```sh
-    minisign -Vm SHA256SUMS -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-    shasum -a 256 -c SHA256SUMS --ignore-missing
-    minisign -Vm openrunner-darwin-arm64 -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-    chmod +x openrunner-darwin-arm64
-    ```
-
-Linux ARM64 makinelerde `openrunner-linux-x64` yerine `openrunner-linux-arm64` kullanın.
+Kilitli derleme Windows'u kapsamaz. [Windows binary'sini kaynaktan derleyin](installation.tr.md#windows-binarysi), [Windows](installation.tr.md#windows) bölümündeki gibi kurun ve [3. adımdan](#3-kayt-ekleyin) devam edin.
 
 ## 2. Sistem Dosyalarını ve Servisi Kurun
 
@@ -50,8 +28,8 @@ Linux ARM64 makinelerde `openrunner-linux-x64` yerine `openrunner-linux-arm64` k
 === "Linux (`systemd`)"
 
     ```sh
-    sudo deploy/install.sh --binary ./openrunner-linux-x64 --version <sürüm>
-    sudo deploy/install.sh --binary ./openrunner-linux-x64 --version <sürüm> --apply
+    sudo deploy/install.sh --binary "$HOME/openrunner-build/openrunner" --version <sürüm>
+    sudo deploy/install.sh --binary "$HOME/openrunner-build/openrunner" --version <sürüm> --apply
     ```
 
     Bu komut `openrunner` sistem kullanıcısını oluşturur (`docker` grubu varsa gruba ekler), `/etc/openrunner/config.toml` (`0600`) dosyasını oluşturur, `/var/lib/openrunner/versions/<sürüm>/openrunner` dosyasını kurar, `/usr/local/bin/openrunner` symlink'ini oluşturur, SELinux enforcing ise `bin_t` etiketini uygular ve `openrunner.service` unit dosyasını yükler.
@@ -59,8 +37,8 @@ Linux ARM64 makinelerde `openrunner-linux-x64` yerine `openrunner-linux-arm64` k
 === "macOS (`LaunchAgent`)"
 
     ```sh
-    deploy/install-macos.sh --binary ./openrunner-darwin-arm64 --version <sürüm>
-    deploy/install-macos.sh --binary ./openrunner-darwin-arm64 --version <sürüm> --apply
+    deploy/install-macos.sh --binary "$HOME/openrunner-build/openrunner" --version <sürüm>
+    deploy/install-macos.sh --binary "$HOME/openrunner-build/openrunner" --version <sürüm> --apply
     ```
 
     Bu komut `$HOME/.local/share/openrunner/versions/<sürüm>/openrunner` dosyasını kurar, `$HOME/.config/openrunner/config.toml` (`0600`) dosyasını yazar, `$HOME/.local/bin/openrunner` symlink'ini oluşturur ve `com.openrunner.agent` servisini yükler.
