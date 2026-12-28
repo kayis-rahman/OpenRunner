@@ -9,7 +9,7 @@ This is a fork of [Open-Runner/OpenRunner](https://github.com/Open-Runner/OpenRu
 - **Secrets.** Jobs do not inherit the runner's own `ACTIONS_RUNNER_INPUT_*` and `OPENRUNNER_*` variables. A just-in-time config and its private key are masked in logs, and annotation titles and file names are masked too.
 - **Files.** Step scripts, event files and command files can be read by their owner only.
 - **Other hardening.** No metrics listener for a just-in-time run, relative `PATH` entries are ignored, a chain of links in an archive cannot leave its folder, and no withdrawn crate is in `Cargo.lock`.
-- **Agent plugin.** The README installs it from this fork, not from the upstream project.
+- **Agent plugin.** The README installs it from this fork, not from the upstream project, and its skill points to this fork's documentation and build steps.
 - **Checks and releases.** CI and CodeQL run on GitHub-hosted machines. The fork publishes no releases, packages, images or website.
 
 ## The locked build
@@ -36,7 +36,7 @@ See [Installation](docs/installation.md) for the options.
 
 `.github/upstream-openrunner.sha` holds the last upstream commit that this fork took. An outside check compares it with the `main` branch of the upstream project once a day.
 
-1. Every new upstream commit is read as a diff and reviewed by Claude Sonnet at high effort, with an eye on new network destinations, downloads, secrets, permissions and dependencies.
+1. Every new upstream commit is read as a diff and reviewed by Claude Sonnet at medium effort, or at high effort when the fork's maintainer agrees, with an eye on new network destinations, downloads, secrets, permissions and dependencies.
 2. Only reviewed changes are merged, through a pull request that passes CI and CodeQL and moves the recorded commit. A change that brings back self-update is left out.
 3. The same check follows [RustSec](https://rustsec.org/) advisories, security releases of Node.js 24 (the pinned Node.js only moves with a new build) and of ICU.
 

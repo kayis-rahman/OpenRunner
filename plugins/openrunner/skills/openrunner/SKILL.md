@@ -2,7 +2,7 @@
 name: openrunner
 description: >
   Moves the GitHub Actions jobs of the current repository onto a self-hosted
-  OpenRunner runner (github.com/Open-Runner/OpenRunner), also for a repository
+  OpenRunner runner (github.com/kayis-rahman/OpenRunner), also for a repository
   on a Gitea or Forgejo server. It scans the workflows and the test code, finds
   the runners of the repository, measures the runner server when the user gives
   a connection, tells what breaks in container mode and in host mode, then
@@ -54,7 +54,7 @@ find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \)
 find .github/actions -name 'action.y*ml' 2>/dev/null
 ```
 
-The remote decides the way. For `github.com`, go on here. For another host, read `references/gitea.md` now and follow it beside this file; the guide for the user is https://openrunner.keremgok.tr/gitea/. When the repository has remotes on both, ask the user which one runs the jobs. GitHub Enterprise Server and GitLab are not supported. Stop and tell the user when there is no remote or no workflow file. Record the visibility: a public repository needs fork pull request protection (facts 12).
+The remote decides the way. For `github.com`, go on here. For another host, read `references/gitea.md` now and follow it beside this file; the guide for the user is https://github.com/kayis-rahman/OpenRunner/blob/main/docs/gitea.md. When the repository has remotes on both, ask the user which one runs the jobs. GitHub Enterprise Server and GitLab are not supported. Stop and tell the user when there is no remote or no workflow file. Record the visibility: a public repository needs fork pull request protection (facts 12).
 
 ## Step 2: Scan the project
 
@@ -124,7 +124,7 @@ With a host name or on this computer:
 2. Run the read-only inventory (section 2).
 3. Probe every command from the Step 2 table in the job image and, as the service user, on the host (section 3).
 
-Stop when OpenRunner is not installed on the server, and point the user to the Quick Start (https://openrunner.keremgok.tr/getting-started/). Installing OpenRunner is not part of this skill.
+Stop when OpenRunner is not installed on the server, and point the user to the build steps of this fork (https://github.com/kayis-rahman/OpenRunner/blob/main/FORK.md#the-locked-build) and then to its install options (https://github.com/kayis-rahman/OpenRunner/blob/main/docs/installation.md). The fork publishes no releases or packages: do not send the user to the releases, packages or website of the upstream project, which this fork has not reviewed. The build steps cover Linux and macOS only. Installing OpenRunner is not part of this skill.
 
 Without a measurement: use the documented defaults from `references/facts.md` (`auto` mode, the default image of facts 14 and 30, label `openrunner`) and mark every server value "not measured".
 
