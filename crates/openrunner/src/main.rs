@@ -60,6 +60,16 @@ fn service(config_path: &Path) -> Option<Result<u8, AppError>> {
     })
 }
 
+/// Makes this process non-dumpable. The just-in-time key of a job arrives in
+/// its environment, which the other processes of the same user, the job's
+/// steps among them, can otherwise read in `/proc`.
+#[cfg(target_os = "linux")]
+fn hide_memory() -> io::Result<()> {
+    use rustix::process::{DumpableBehavior, set_dumpable_behavior};
+
+    Ok(set_dumpable_behavior(DumpableBehavior::NotDumpable)?)
+}
+
 /// Runs the command of the command line.
 fn run(config_path: &Path) -> Result<u8, AppError> {
     #[cfg(windows)]
@@ -78,6 +88,11 @@ fn main() -> ExitCode {
     #[cfg(windows)]
     if let Some(code) = helper() {
         return code;
+    }
+    #[cfg(target_os = "linux")]
+    if let Err(error) = hide_memory() {
+        let _ = writeln!(io::stderr(), "{error}");
+        return ExitCode::from(TERMINATED_ERROR);
     }
     let config_path = config_path_from(std::env::var_os("OPENRUNNER_CONFIG"));
     match run(&config_path) {

@@ -182,6 +182,45 @@ async fn js_actions_run_pre_main_and_lifo_post_in_order() {
     assert_js_action_exec_calls_and_env(&tls, &fake_dir);
 }
 
+/// Intent: the approved Pi plan's Linux audit. An action's "pre" script runs
+/// with `always()` by default, also in a job that the fork guard refused.
+#[tokio::test(flavor = "current_thread")]
+#[cfg(unix)]
+async fn a_refused_job_runs_no_pre_script_of_its_actions() {
+    let tls = TlsMock::start().await;
+    let (body, plan_id, job_id) = js_actions_job_body(&tls);
+    serving(&tls, &body).await;
+    blobs(&tls, 201).await;
+    let root = TempDir::new().unwrap();
+    mount_js_action_mocks(&tls, root.path(), &plan_id, &job_id).await;
+    prepare_js_fake_env(root.path(), root.path());
+    let marker = root.path().join("node.ran");
+    fs::write(
+        root.path().join("externals/node24/bin/node"),
+        format!("#!/bin/sh\necho \"$1\" >> '{}'\n", marker.display()),
+    )
+    .unwrap();
+    let mut settings = crate::setup::tests::settings(root.path());
+    settings.execution_mode = ExecutionPolicy::Host;
+    settings.cwd = root.path().display().to_string();
+    let hook = root.path().join("refuse.sh");
+    fs::write(&hook, "exit 1\n").unwrap();
+    settings.env = vec![
+        ("PATH".to_owned(), shell_path()),
+        (
+            crate::steps::HOOK_JOB_STARTED.to_owned(),
+            hook.display().to_string(),
+        ),
+    ];
+
+    run_job(&tls, hosting(settings)).await;
+
+    assert!(!marker.exists(), "{:?}", fs::read_to_string(&marker));
+    for name in ["Pre Action A", "Pre Action B", "Action A", "Action B"] {
+        assert!(records(&tls).await.contains(&step(name, SKIPPED)), "{name}");
+    }
+}
+
 #[tokio::test(flavor = "current_thread")]
 async fn only_the_main_stage_of_an_action_gives_outputs_to_the_steps_after_it() {
     let tls = TlsMock::start().await;

@@ -129,6 +129,10 @@ struct LoopState<'a> {
     selinux: bool,
     default_shell: Option<String>,
     job_result: Option<TaskResult>,
+    /// The job-started hook did not pass, so no step of the job runs, not
+    /// even one with `always()`. GitHub's runner only fails such a job, which
+    /// lets a fork's `always()` step past a hook that guards the machine.
+    refused: bool,
     tracking: Option<&'a str>,
     stop: &'a watch::Receiver<Stop>,
     logged: &'a mut bool,
@@ -296,6 +300,7 @@ fn new_loop_state<'a>(
         selinux: false,
         default_shell: None,
         job_result: None,
+        refused: false,
         tracking: None,
         stop,
         logged,
@@ -756,7 +761,14 @@ async fn run_hook_step<S: Sender>(
         state,
     )
     .await?;
-    finish_hook_step(timeline, record, display, &ran, state)
+    let result = finish_hook_step(timeline, record, display, &ran, state)?;
+    if phase == HookStage::Pre {
+        state.refused = !matches!(
+            result,
+            TaskResult::Succeeded | TaskResult::SucceededWithIssues
+        );
+    }
+    Ok(())
 }
 
 #[expect(clippy::too_many_arguments, reason = "internal hook executor")]
@@ -811,7 +823,7 @@ fn finish_hook_step<S: Sender>(
     display: &str,
     ran: &ScriptRan,
     state: &mut LoopState<'_>,
-) -> Result<(), LogError> {
+) -> Result<TaskResult, LogError> {
     let _ = sync_stop_state(timeline, state)?;
     let mut result = record_script_outcome(timeline, &mut record, &ran.outcome)?;
     if ran.command_failed {
@@ -826,7 +838,7 @@ fn finish_hook_step<S: Sender>(
             TaskResult::Failed,
         );
     }
-    Ok(())
+    Ok(result)
 }
 
 /// What a hook or an action shares with the job; the `run` defaults are only
@@ -983,7 +995,7 @@ async fn run_lifecycle_step<S: Sender>(
         &mut record,
         &format!("Evaluating condition for step: '{}'", spec.display_name),
     )?;
-    if matches!(current_stop, Stop::Shutdown | Stop::CancelTimeout) {
+    if state.refused || matches!(current_stop, Stop::Shutdown | Stop::CancelTimeout) {
         if current_stop == Stop::Shutdown {
             timeline.debug(&mut record, "Skip evaluate condition on runner shutdown.")?;
         }
@@ -1132,7 +1144,7 @@ async fn dispatch_step<S: Sender>(
     let current_stop = sync_stop_state(timeline, state)?;
     let condition_msg = format!("Evaluating condition for step: '{}'", display.name());
     timeline.debug(&mut record, &condition_msg)?;
-    if matches!(current_stop, Stop::Shutdown | Stop::CancelTimeout) {
+    if state.refused || matches!(current_stop, Stop::Shutdown | Stop::CancelTimeout) {
         if current_stop == Stop::Shutdown {
             timeline.debug(&mut record, "Skip evaluate condition on runner shutdown.")?;
         }

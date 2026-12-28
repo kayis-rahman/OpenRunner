@@ -57,7 +57,7 @@ func TestBuildUsesNothingFromAnEarlierBuild(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "openrunner")
 	var log strings.Builder
 
-	if err := build(repo, out, env, &log); err != nil {
+	if err := build(repo, out, "", env, &log); err != nil {
 		t.Fatal(err)
 	}
 
@@ -103,7 +103,7 @@ func TestBuildRefusesAChangedCheckoutAndAnotherCompiler(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			repo, calls, env := checkout(t, state.changes, state.release)
-			err := build(repo, filepath.Join(t.TempDir(), "openrunner"), env, io.Discard)
+			err := build(repo, filepath.Join(t.TempDir(), "openrunner"), "", env, io.Discard)
 			if err == nil || !strings.Contains(err.Error(), state.want) {
 				t.Errorf("error: %v", err)
 			}

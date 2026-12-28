@@ -154,8 +154,13 @@ async fn run_with_mode<T: Terminal>(
         terminal.borrow_mut().write(CLEANING)?;
         let selinux = selinux_enforcing(jobs);
         clean_targets(&targets, jobs, forced, selinux, &mut report).await;
+        // Only a container can leave another user's entries behind, and the
+        // repair starts a container as root.
+        let uses_containers = targets
+            .iter()
+            .any(|target| jobs.execution_policy(&target.work_name) != ExecutionPolicy::Host);
         let repair = ToolsRepair {
-            owner: tools,
+            owner: tools.filter(|_| uses_containers),
             cwd: Path::new(&jobs.cwd),
             env: &jobs.env,
             waits: jobs.docker_waits,
@@ -631,6 +636,37 @@ mod tests {
             "{:?}",
             report.warnings
         );
+    }
+
+    /// Intent: the approved Pi plan's Linux audit. A runner that works on the
+    /// machine itself starts no root container, also where Docker answers.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "current_thread")]
+    async fn startup_cleanup_of_host_jobs_starts_no_container_for_the_tool_cache() {
+        use std::os::unix::fs::MetadataExt;
+
+        let root = tempfile::tempdir().unwrap();
+        let mut settings = with_docker(root.path());
+        settings.execution_mode = ExecutionPolicy::Host;
+        let docker_log = install_fake_docker(root.path());
+        let tools = root.path().join("tools");
+        let locked = tools.join("go");
+        fs::create_dir_all(&locked).unwrap();
+        let meta = fs::metadata(root.path()).unwrap();
+        let owner = ToolsOwner {
+            dir: &tools,
+            uid: meta.uid(),
+            gid: meta.gid(),
+        };
+        let served = [make_reg(root.path(), "reg-a", 1)];
+        let terminal = Rc::new(RefCell::new(Recorder::default()));
+        // A folder that cannot be listed counts as another user's.
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+        let result = run_with_mode(&served, &settings, &terminal, None, Some(owner)).await;
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+        result.unwrap();
+        let calls = fs::read_to_string(&docker_log).unwrap_or_default();
+        assert!(!calls.contains("run --rm --user 0"), "{calls}");
     }
 
     #[tokio::test(flavor = "current_thread")]
