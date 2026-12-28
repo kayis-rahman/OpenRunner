@@ -9,6 +9,7 @@ This is a fork of [Open-Runner/OpenRunner](https://github.com/Open-Runner/OpenRu
 - **Secrets.** Jobs do not inherit the runner's own `ACTIONS_RUNNER_INPUT_*` and `OPENRUNNER_*` variables. A just-in-time config and its private key are masked in logs, and annotation titles and file names are masked too.
 - **Files.** Step scripts, event files and command files can be read by their owner only.
 - **Other hardening.** No metrics listener for a just-in-time run, relative `PATH` entries are ignored, a chain of links in an archive cannot leave its folder, and no withdrawn crate is in `Cargo.lock`.
+- **Agent plugin.** The README installs it from this fork, not from the upstream project.
 - **Checks and releases.** CI and CodeQL run on GitHub-hosted machines. The fork publishes no releases, packages, images or website.
 
 ## The locked build
