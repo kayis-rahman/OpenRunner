@@ -106,4 +106,4 @@ Hook yolları mevcut bir dosyayı göstermeli ve desteklenen uzantılardan birin
 - `.ps1`: Kuruluysa PowerShell (`pwsh`), değilse Windows PowerShell (`powershell`) ile çalıştırılır.
 - `.js`: OpenRunner'ın `<data_dir>/externals` altındaki Node.js 24 runtime'ı ile çalıştırılır. OpenRunner bu runtime'ı bir hook ona ilk kez ihtiyaç duyduğunda indirir.
 
-Hook script'leri de normal adımlar gibi workflow komutlarını (`GITHUB_ENV`, `GITHUB_PATH`, `::add-mask::`, `::warning::`, `::error::`) kullanabilir. Ön hook sıfır dışında çıkış kodu döndürürse workflow adımları çalıştırılmadan job hata ile sonlanır.
+Hook script'leri de normal adımlar gibi workflow komutlarını (`GITHUB_ENV`, `GITHUB_PATH`, `::add-mask::`, `::warning::`, `::error::`) kullanabilir. Ön hook başarılı olmazsa job hata ile sonlanır ve workflow'un ya da action'larının hiçbir adımı çalışmaz; `always()` veya `failure()` koşullu adımlar ve `pre` script'leri de buna dahildir. GitHub'ın runner'ı bu adımları yine de çalıştırır. `Complete runner` hook'u her zamanki gibi çalışır.

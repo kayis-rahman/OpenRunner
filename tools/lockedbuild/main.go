@@ -1,9 +1,13 @@
-// Command lockedbuild builds the openrunner binary of this computer from one
-// commit and nothing that an earlier build or job left behind.
+// Command lockedbuild builds the openrunner binary from one commit and
+// nothing that an earlier build or job left behind.
 //
 // Usage, in the repository:
 //
-//	go -C tools/lockedbuild run . -out FILE
+//	go -C tools/lockedbuild run . [-target TRIPLE] -out FILE
+//
+// Without -target it builds for this computer. A Linux musl target, such as
+// aarch64-unknown-linux-musl, gives a static binary, built with a zig of a
+// pinned digest.
 //
 // The ICU sources and libraries, the crates and the build output are made new
 // in a temporary folder, so each download is checked against its pinned digest
@@ -27,12 +31,13 @@ import (
 func main() {
 	out := flag.String("out", "", "file the binary is written to")
 	repo := flag.String("repo", "../..", "root of the repository")
+	target := flag.String("target", "", "Rust target of a static Linux binary; this computer's when empty")
 	flag.Parse()
 	if *out == "" {
 		fmt.Fprintln(os.Stderr, "lockedbuild: -out is required")
 		os.Exit(2)
 	}
-	if err := build(*repo, *out, os.Environ(), os.Stdout); err != nil {
+	if err := build(*repo, *out, *target, os.Environ(), os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "lockedbuild:", err)
 		os.Exit(1)
 	}
@@ -42,15 +47,16 @@ func main() {
 // commit into the binary. A name that ends in _ stands for every variable
 // that starts with it.
 var dropped = []string{
-	"AWS_LC_SYS_", "CARGO_BUILD_", "CARGO_ENCODED_RUSTFLAGS", "CARGO_HOME",
-	"CARGO_PROFILE_", "CARGO_TARGET_", "CFLAGS", "CXXFLAGS", "LDFLAGS",
-	"OPENRUNNER_ICU_DIR", "RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
-	"RUSTFLAGS",
+	"AR_", "AWS_LC_SYS_", "CARGO_BUILD_", "CARGO_ENCODED_RUSTFLAGS", "CARGO_HOME",
+	"CARGO_PROFILE_", "CARGO_TARGET_", "CARGO_ZIGBUILD_", "CC_", "CFLAGS",
+	"CXXFLAGS", "CXX_", "LDFLAGS", "OPENRUNNER_ICU_DIR", "RANLIB_", "RUSTC",
+	"RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "RUSTFLAGS", "TARGET_",
 }
 
 func isDropped(variable string) bool {
 	name, _, _ := strings.Cut(variable, "=")
-	return slices.ContainsFunc(dropped, func(drop string) bool {
+	// zig reads many variables, not all of them with an underscore.
+	return strings.HasPrefix(name, "ZIG") || slices.ContainsFunc(dropped, func(drop string) bool {
 		return name == drop || strings.HasSuffix(drop, "_") && strings.HasPrefix(name, drop)
 	})
 }
@@ -65,7 +71,10 @@ func cleanEnv(env []string, work string) []string {
 		"AWS_LC_SYS_USE_SYSTEM=0",
 		"CARGO_HOME="+filepath.Join(work, "cargo"),
 		"CARGO_TARGET_DIR="+filepath.Join(work, "target"),
+		"CARGO_ZIGBUILD_CACHE_DIR="+filepath.Join(work, "zigbuild-cache"),
 		"OPENRUNNER_ICU_DIR="+filepath.Join(work, "icu"),
+		"ZIG_GLOBAL_CACHE_DIR="+filepath.Join(work, "zig-cache"),
+		"ZIG_LOCAL_CACHE_DIR="+filepath.Join(work, "zig-local-cache"),
 	)
 }
 
@@ -135,7 +144,8 @@ func (r runner) host() (string, error) {
 	return fields["host"], nil
 }
 
-func build(repo, out string, env []string, log io.Writer) error {
+// build writes the binary of target to out; an empty target is this computer's.
+func build(repo, out, target string, env []string, log io.Writer) error {
 	repo, err := filepath.Abs(repo)
 	if err != nil {
 		return err
@@ -162,14 +172,20 @@ func build(repo, out string, env []string, log io.Writer) error {
 	if err != nil {
 		return err
 	}
-	target, err := r.host()
+	host, err := r.host()
 	if err != nil {
 		return err
 	}
-	if err := r.run(filepath.Join(repo, "tools", "icu", "build.sh"), target); err != nil {
-		return err
+	switch {
+	case target == "" || target == host:
+		target = host
+		err = r.nativeBuild(target)
+	case strings.HasSuffix(target, "-unknown-linux-musl"):
+		err = r.crossBuild(work, target)
+	default:
+		err = fmt.Errorf("%s: only Linux musl targets are built for another system", target)
 	}
-	if err := r.run("cargo", "build", "--release", "--locked", "-p", "openrunner", "--target", target); err != nil {
+	if err != nil {
 		return err
 	}
 	sum, err := copyBinary(filepath.Join(work, "target", target, "release", "openrunner"), out)
@@ -178,6 +194,13 @@ func build(repo, out string, env []string, log io.Writer) error {
 	}
 	_, err = fmt.Fprintf(log, "commit %s\nsha256 %x\nfile   %s\n", commit, sum, out)
 	return err
+}
+
+func (r runner) nativeBuild(target string) error {
+	if err := r.run(filepath.Join(r.dir, "tools", "icu", "build.sh"), target); err != nil {
+		return err
+	}
+	return r.run("cargo", "build", "--release", "--locked", "-p", "openrunner", "--target", target)
 }
 
 // copyBinary copies the program at from to to and returns its digest.

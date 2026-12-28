@@ -106,4 +106,4 @@ Hook paths must point to an existing file with one of the supported extensions:
 - `.ps1`: Executed via PowerShell (`pwsh`) when available, otherwise via Windows PowerShell (`powershell`).
 - `.js`: Executed via OpenRunner's Node.js 24 runtime (`<data_dir>/externals`). OpenRunner downloads the runtime when a hook needs it for the first time.
 
-Hook scripts can write workflow commands (`GITHUB_ENV`, `GITHUB_PATH`, `::add-mask::`, `::warning::`, `::error::`) just like job steps. If a pre-job hook exits non-zero, the job fails cleanly without running workflow steps.
+Hook scripts can write workflow commands (`GITHUB_ENV`, `GITHUB_PATH`, `::add-mask::`, `::warning::`, `::error::`) just like job steps. If the pre-job hook does not succeed, the job fails and runs no step of the workflow or of its actions, also none with `always()` or `failure()` and no `pre` script. GitHub's runner still runs those steps. The `Complete runner` hook runs as usual.

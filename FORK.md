@@ -7,6 +7,9 @@ This is a fork of [Open-Runner/OpenRunner](https://github.com/Open-Runner/OpenRu
 - **No self-update.** The `openrunner update` command, the update button, the MCP tool `install_update` and the settings `auto_update` and `update_url` are gone. An old config file that names them still loads.
 - **Default job image.** A container job that names no image runs in the official `ubuntu:24.04`, pinned by digest. It has far fewer tools than the upstream job images, so name an image or set `default_image`.
 - **Secrets.** Jobs do not inherit the runner's own `ACTIONS_RUNNER_INPUT_*` and `OPENRUNNER_*` variables. A just-in-time config and its private key are masked in logs, and annotation titles and file names are masked too.
+- **Job-started hook.** A job that the hook refuses runs no step at all, also none with `always()` and no `pre` script of an action.
+- **Runner process.** On Linux it is not dumpable, so job steps of the same user cannot read its environment in `/proc`. A launcher that starts it should `exec` it, or the launcher keeps its own copy of what it passed on.
+- **Tool cache.** A service whose jobs all run on the machine itself starts no root container to repair the owner of the cache.
 - **Files.** Step scripts, event files and command files can be read by their owner only.
 - **Other hardening.** No metrics listener for a just-in-time run, relative `PATH` entries are ignored, a chain of links in an archive cannot leave its folder, and no withdrawn crate is in `Cargo.lock`.
 - **Agent plugin.** The README installs it from this fork, not from the upstream project, and its skill points to this fork's documentation and build steps.
@@ -23,6 +26,14 @@ go -C tools/lockedbuild run . -out "$HOME/openrunner-build/openrunner"
 ```
 
 It refuses a checkout with local changes and another Rust release. It builds ICU and the crates in a new temporary folder, so every download is checked against its pinned digest again, links the locked AWS-LC source and builds with `cargo --locked`. It prints the commit and the SHA-256 of the binary. It covers Linux and macOS.
+
+For a static Linux binary for another computer, such as an ARM64 board, name its target:
+
+```sh
+go -C tools/lockedbuild run . -target aarch64-unknown-linux-musl -out "$HOME/openrunner-build/openrunner-linux-arm64"
+```
+
+The `x86_64-unknown-linux-musl` target works the same way. It downloads the zig that `tools/icu/build.sh` names, checks its pinned SHA-256, installs the pinned cargo-zigbuild with its locked crates into the temporary folder, and needs `curl` and a `tar` that reads `xz`. No zig or cargo-zigbuild of the computer is used.
 
 Install the file with the install script of your system, for example:
 

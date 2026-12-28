@@ -1498,18 +1498,56 @@ async fn cancel_during_running_always_step_lets_it_finish_and_completes_as_cance
     assert_eq!(completion(&tls).await, (json!("canceled"), json!([])));
 }
 
+/// Intent: the approved Pi plan's Linux audit. The job-started hook is the
+/// fork guard of a runner that works on the machine itself, so no step of a
+/// job it refuses may run there.
+#[tokio::test(flavor = "current_thread")]
+#[cfg(unix)]
+async fn a_host_job_that_the_started_hook_refuses_runs_no_step() {
+    let tls = TlsMock::start().await;
+    let root = TempDir::new().unwrap();
+    let marker = root.path().join("steps.ran");
+    let write = |name: &str| format!("echo {name} >> '{}'", marker.display());
+    let mut body = job_body(&tls);
+    body["steps"] = json!([
+        sh_step("01", "s1", "always()", &write("always")),
+        sh_step("02", "s2", "failure()", &write("failure")),
+        sh_step("03", "s3", "!cancelled()", &write("not-cancelled")),
+    ]);
+    serving(&tls, &body).await;
+    blobs(&tls, 201).await;
+    let mut settings = crate::setup::tests::settings(root.path());
+    settings.execution_mode = ExecutionPolicy::Host;
+    settings.cwd = root.path().display().to_string();
+    let hook = root.path().join("refuse.sh");
+    fs::write(&hook, "exit 1\n").unwrap();
+    settings.env = vec![
+        ("PATH".to_owned(), shell_path()),
+        (HOOK_JOB_STARTED.to_owned(), hook.display().to_string()),
+    ];
+
+    run_job(&tls, hosting(settings)).await;
+
+    assert!(!marker.exists(), "{:?}", fs::read_to_string(&marker));
+    assert_eq!(
+        records(&tls).await,
+        [
+            step("Set up job", SUCCESS),
+            step(SET_UP_RUNNER, FAILURE),
+            step("s1", SKIPPED),
+            step("s2", SKIPPED),
+            step("s3", SKIPPED),
+            step(COMPLETE_JOB, SUCCESS),
+        ]
+    );
+    assert_eq!(completion(&tls).await.0, "failed");
+}
+
 fn complete_body(raw: &[u8]) -> Value {
     let Ok(sent) = serde_json::from_slice::<Value>(raw) else {
         panic!("valid completejob json");
     };
     sent
-}
-
-fn assert_iso_utc(stamp: &Value) {
-    let Some(text) = stamp.as_str() else {
-        panic!("expected timestamp string: {stamp:?}");
-    };
-    assert!(text.ends_with('Z') && text.contains('T'), "{text}");
 }
 
 fn assert_step_entry(
@@ -2489,11 +2527,13 @@ async fn a_job_gets_the_variables_and_the_hook_of_its_registration_only() {
 #[tokio::test(flavor = "current_thread")]
 #[cfg(unix)]
 async fn failed_started_hook_skips_initialize_and_steps_while_completed_hook_still_runs() {
+    // Intent: the approved Pi plan's Linux audit, a refused job runs no step.
     let tls = TlsMock::start().await;
     let mut body = job_body(&tls);
     body["steps"] = json!([
         script_step("01", "s1", "success()", "echo s1"),
-        script_step("02", "s2", "always()", "echo s2")
+        script_step("02", "s2", "always()", "echo s2"),
+        script_step("03", "s3", "failure()", "echo s3")
     ]);
     serving(&tls, &body).await;
     blobs(&tls, 201).await;
@@ -2524,7 +2564,8 @@ async fn failed_started_hook_skips_initialize_and_steps_while_completed_hook_sti
             step(SET_UP_RUNNER, FAILURE),
             step(INITIALIZE, SKIPPED),
             step("s1", SKIPPED),
-            step("s2", FAILURE),
+            step("s2", SKIPPED),
+            step("s3", SKIPPED),
             step(COMPLETE_RUNNER, SUCCESS),
             step(COMPLETE_JOB, SUCCESS),
         ]
@@ -2614,3 +2655,10 @@ mod resilience_tests;
 mod self_repository_tests;
 #[path = "steps_tests_workspace.rs"]
 mod workspace_tests;
+
+fn assert_iso_utc(stamp: &Value) {
+    let Some(text) = stamp.as_str() else {
+        panic!("expected timestamp string: {stamp:?}");
+    };
+    assert!(text.ends_with('Z') && text.contains('T'), "{text}");
+}
