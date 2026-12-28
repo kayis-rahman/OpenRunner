@@ -134,7 +134,7 @@ const fn hidden(
 }
 
 /// Every setting.
-pub const SETTINGS: [Setting; 28] = [
+pub const SETTINGS: [Setting; 26] = [
     shown(
         "default_image",
         Applies::NewJobs,
@@ -302,25 +302,11 @@ pub const SETTINGS: [Setting; 28] = [
         |old, new| old.label != new.label,
     ),
     shown(
-        "auto_update",
-        Applies::AtOnce,
-        Kind::Switch,
-        |config| json!(config.auto_update),
-        |old, new| old.auto_update != new.auto_update,
-    ),
-    shown(
         "github_app_sync",
         Applies::AtOnce,
         Kind::Switch,
         |config| json!(config.github_app_sync),
         |old, new| old.github_app_sync != new.github_app_sync,
-    ),
-    shown(
-        "update_url",
-        Applies::AtOnce,
-        Kind::Text,
-        |config| json!(config.update_url),
-        |old, new| old.update_url != new.update_url,
     ),
 ];
 

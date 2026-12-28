@@ -1,6 +1,8 @@
 # OpenRunner
 
-[English](README.md) | [Dokümantasyon](https://openrunner.keremgok.tr/tr/) | [Sürümler](https://github.com/Open-Runner/OpenRunner/releases) | [Değişiklikler](CHANGELOG.md)
+> Bu bir fork'tur. Kendini güncellemez ve release yayınlamaz: kaynaktan derleyin. [Farklar ve derleme](FORK.md) (İngilizce).
+
+[English](README.md) | [Dokümantasyon](https://openrunner.keremgok.tr/tr/) | [Değişiklikler](CHANGELOG.md)
 
 OpenRunner, GitHub Actions için Rust ile yazılmış açık kaynak bir self-hosted runner'dır. Tek bir süreç, `github.com` üzerindeki birçok repository, organization ve enterprise'a hizmet verir. Üç kayıtla job beklerken [en fazla yaklaşık 8 MB bellek kullandı](#resmi-runner-ile-karşılaştırma).
 
@@ -15,7 +17,7 @@ Filmi yüksek kalitede ve sesli izlemek için görüntüye tıklayın.
 - **GitHub App ile kayıt**: [Sunucuyu bir kez bağlarsınız](docs/github-app.tr.md), ardından repository'leri GitHub'da seçersiniz.
 - **Gitea ve Forgejo Actions**: GitHub'daki job'ların yanında [bir Gitea veya Forgejo sunucusunun job'larını da çalıştırırsınız](docs/gitea.tr.md).
 - **Web arayüzü ve MCP sunucusu**: Tarayıcıdan veya bir yapay zekâ istemcisinden [job'ları izler, log'ları okur ve ayarları değiştirirsiniz](docs/web-interface.tr.md). İkisi de varsayılan olarak kapalıdır.
-- **İmzalı güncellemeler**: `openrunner update` her sürümün imzasını denetler. Servis, çalışan job'lar bittikten sonra yeniden başlar.
+- **Kendini güncellemez**: Servis kendi yerine hiç bir şey indirip kurmaz. Yeni sürümü [siz derler](FORK.md#the-locked-build) ve kurarsınız. Servis, çalışan job'lar bittikten sonra yeniden başlar.
 
 ## Desteklenen Platformlar
 
@@ -29,33 +31,7 @@ Filmi yüksek kalitede ve sesli izlemek için görüntüye tıklayın.
 
 ### 1. Kurulum
 
-Sisteminize uygun dosyaları [Sürümler](https://github.com/Open-Runner/OpenRunner/releases) sayfasından indirin ve [Kurulum](docs/installation.tr.md) kılavuzundaki gibi imzalarını doğrulayın. Homebrew, sürümü kendisi indirir. Aşağıdaki komutların her biri servisi de başlatır.
-
-**Debian ve Ubuntu**
-
-```sh
-sudo apt install ./openrunner_<sürüm>_amd64.deb
-```
-
-**RHEL, AlmaLinux ve Fedora**
-
-```sh
-sudo dnf install ./openrunner-<sürüm>-1.x86_64.rpm
-```
-
-**macOS**
-
-```sh
-brew install --cask KilimcininKorOglu/tap/openrunner
-```
-
-**Windows**, yönetici olarak açılmış PowerShell'de
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Binary .\openrunner-windows-x64.exe -Version <sürüm> -Apply
-```
-
-`arm64`, diğer Linux dağıtımları ve kurulum script'leri [Kurulum](docs/installation.tr.md) kılavuzunda anlatılır.
+Bu fork'ta indirilecek dosya yoktur. [Binary'yi derleyin](FORK.md#the-locked-build), ardından sisteminizin betiğiyle kurun; betik servisi de başlatır: Linux'ta `deploy/install.sh`, macOS'ta `deploy/install-macos.sh`, Windows'ta `deploy/install.ps1`. Seçenekler [Kurulum](docs/installation.tr.md) kılavuzundadır.
 
 ### 2. Kayıt
 

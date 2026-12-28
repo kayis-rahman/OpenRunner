@@ -2,7 +2,6 @@ use std::fs;
 use std::path::Path;
 
 use openrunner_protocol::job_cancel::kill_after;
-use reqwest::Client;
 use tempfile::TempDir;
 use tokio::sync::watch;
 use tokio::task::LocalSet;
@@ -20,7 +19,6 @@ use crate::operation::{Kind, State, Worker};
 use crate::settings::tests::store;
 use crate::setup::JobSettings;
 use crate::setup::tests::settings;
-use crate::updates::tests::updates;
 
 /// A job in the history and what it is told.
 async fn job(history: &History) -> (Rc<Recorder>, String, watch::Receiver<Stop>) {
@@ -58,8 +56,6 @@ fn status(seen: &[(&str, Link, bool)]) -> Status {
         can_restart: true,
         restarting: false,
         hold: None,
-        new_version: None,
-        can_update: false,
         github_app: AppLink::None,
         registrations: registrations.collect(),
     }
@@ -93,18 +89,16 @@ fn the_status_text_tells_the_link_and_the_work_of_each_registration() {
 }
 
 #[test]
-fn the_status_text_tells_a_waiting_restart_and_a_new_version_only_when_there_is_one() {
+fn the_status_text_tells_a_waiting_restart_only_when_there_is_one() {
     let usual = status(&[]);
     assert_eq!(lines(&usual).len(), 2);
     assert!(usual.text().contains("No registration"));
     let told = lines(&Status {
         restarting: true,
-        new_version: Some("1.0.1".to_owned()),
         ..usual
     });
-    assert_eq!(told.len(), 4, "{told:?}");
+    assert_eq!(told.len(), 3, "{told:?}");
     assert!(told[1].contains("restart"), "{told:?}");
-    assert!(told[2].contains("1.0.1"), "{told:?}");
 }
 
 /// A registration directory may have any name, and a terminal carries out the
@@ -129,8 +123,7 @@ async fn the_status_tells_why_no_new_job_is_taken_and_which_registrations_wait()
         ..settings(root.path())
     };
     let store = Rc::new(store(&root.path().join("config.toml"), &login(None)));
-    let updates = updates(root.path(), Rc::clone(&store), Client::new());
-    let (operations, _worker) = offline(root.path(), Rc::clone(&store), updates);
+    let (operations, _worker) = offline(root.path(), Rc::clone(&store));
     let restarter = Restarter::new(None, watch::channel(false).0);
     let now = SystemTime::UNIX_EPOCH;
     let manager = Manager::new(&hosting(jobs), now, restarter, store, operations);
@@ -160,8 +153,7 @@ async fn a_cancelled_job_is_cut_after_45_seconds_and_another_job_goes_on() {
     };
     let restarter = Restarter::new(None, watch::channel(false).0);
     let store = Rc::new(store(&root.path().join("config.toml"), &login(None)));
-    let updates = updates(root.path(), Rc::clone(&store), Client::new());
-    let (operations, _worker) = offline(root.path(), Rc::clone(&store), updates);
+    let (operations, _worker) = offline(root.path(), Rc::clone(&store));
     let now = SystemTime::UNIX_EPOCH;
     let manager = Manager::new(&hosting(jobs), now, restarter, store, operations);
     let (recorder, id, told) = job(&history).await;
@@ -191,8 +183,7 @@ async fn a_cancelled_job_is_cut_after_45_seconds_and_another_job_goes_on() {
 fn manager(root: &Path) -> (Manager, Worker) {
     let jobs = settings(root);
     let store = Rc::new(store(&root.join("config.toml"), &login(None)));
-    let updates = updates(root, Rc::clone(&store), Client::new());
-    let (operations, worker) = offline(root, Rc::clone(&store), updates);
+    let (operations, worker) = offline(root, Rc::clone(&store));
     let restarter = Restarter::new(None, watch::channel(false).0);
     let now = SystemTime::UNIX_EPOCH;
     let manager = Manager::new(&hosting(jobs), now, restarter, store, operations);

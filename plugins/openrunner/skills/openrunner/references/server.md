@@ -140,7 +140,7 @@ set_ memory 2GB --registration NAME
 
 ### Older versions: the file
 
-Propose `openrunner update` first, because of the facts that name a version, and use this way only when the user declines. The file can hold the hashes of facts 37: do not show the user its content, and delete the local copy at the end.
+When a newer version would help (the facts that name a version), say so: the user builds and installs it, because OpenRunner does not update itself. The file can hold the hashes of facts 37: do not show the user its content, and delete the local copy at the end.
 
 Edit the file locally with the file tools, never with `sed` or a heredoc on the server. These commands need `root` on the server:
 
@@ -205,15 +205,9 @@ Expected: `reload_exit=0`, one `[NAME] Listening for Jobs` line per new registra
 
 In version 1.3.0 and later, also run `openrunner status` (each new registration `connected`) and, when something is wrong, `openrunner doctor`: it names the reason of a problem with the settings, Docker, the connection or a registration.
 
-A version before 1.1.0: propose `openrunner update` to the user first, because the new version needs no restart for later changes. From 0.1.3 on the update stops no job (facts 3). It also takes the config edit and the new registrations, since the service starts again:
+A version before 1.1.0 does not read a changed config by itself and needs the restart below.
 
-```sh
-ssh -o BatchMode=yes -o ConnectTimeout=15 HOST 'sudo -n /usr/local/bin/openrunner update; echo "update_exit=$?"'
-```
-
-Then wait with one bounded background loop until the log shows `Listening for Jobs` for every registration.
-
-When the user declines the update, or a changed key needs a restart, run the idle check of section 4 directly before the restart:
+For such a version, or when a changed key needs a restart, run the idle check of section 4 directly before the restart:
 
 ```sh
 ssh -o BatchMode=yes -o ConnectTimeout=15 HOST 'sudo -n systemctl restart openrunner; sleep 8; systemctl is-active openrunner; sudo -n journalctl -u openrunner --since "-60s" --no-pager -o cat | tail -40'

@@ -1,6 +1,6 @@
 # CLI Referansı
 
-OpenRunner on üç alt komut sunar: `configure`, `remove`, `run`, `update`, `reload`, `list`, `status`, `doctor`, `settings`, `set`, `web-password`, `mcp-token` ve `app connect`. Seçenek adları büyük/küçük harf duyarsız eşleştirilir. Aynı argüman birden fazla kez verilirse ilk değer geçerli olur.
+OpenRunner on iki alt komut sunar: `configure`, `remove`, `run`, `reload`, `list`, `status`, `doctor`, `settings`, `set`, `web-password`, `mcp-token` ve `app connect`. Seçenek adları büyük/küçük harf duyarsız eşleştirilir. Aynı argüman birden fazla kez verilirse ilk değer geçerli olur.
 
 ## Genel Seçenekler
 
@@ -96,25 +96,6 @@ openrunner run
 !!! note "Windows'ta `openrunner service`"
     `install.ps1` ile kurulan Windows servisi OpenRunner'ı bu komutla başlatır. Komut yalnızca Windows onu servis olarak başlattığında çalışır. Terminalde `openrunner run` kullanın.
 
-## `openrunner update`
-
-İmzalı bir OpenRunner sürümünü denetler veya `<data_dir>/versions/<sürüm>/openrunner` konumuna kurup `bin_link` symlink'ini atomik değiştirir. `bin_link`, `<data_dir>/versions/openrunner` symlink'ini gösteriyorsa bu symlink değiştirilir. Çalışan servis bundan sonra yeni job almaz, çalışan job'ların bitmesini bekler ve kendini yeni sürümde yeniden başlatır. Ayrıntılar: [Güncellemeden Sonra Servisi Yeniden Başlatma](updating-and-troubleshooting.tr.md#guncellemeden-sonra-servisi-yeniden-baslatma).
-
-```sh
-openrunner update --check
-openrunner update
-openrunner update --version <sürüm>
-```
-
-### `update` Seçenekleri
-
-| Seçenek             | Tür    | Açıklama                                                                                           |
-|---------------------|--------|----------------------------------------------------------------------------------------------------|
-| `--check`           | Flag   | Dosyaları değiştirmeden release metadata'sını sorgular ve daha yeni sürüm olup olmadığını bildirir |
-| `--version <sürüm>` | String | Belirli bir sürümü indirip kurar                                                                   |
-| `--bin-link <yol>`  | Path   | Bu güncelleme komutu için config dosyasındaki `bin_link` yolunu ezer                               |
-| `--force`           | Flag   | Hedef sürüm mevcut sürümle aynı veya daha eski olsa bile kurulumu zorlar                           |
-
 ## `openrunner reload`
 
 Çalışan servisin config dosyasını ve kayıtlarını hemen yeniden okumasını sağlar ve sonucu yazdırır. Komutun seçeneği yoktur.
@@ -145,7 +126,7 @@ Okunamayan kayıt da listede kalır ve satırında nedeni yazar. Bu durumda çı
 sudo -u openrunner openrunner status
 ```
 
-[Yeni job sınırlarından](configuration.tr.md#sunucudaki-job-saysn-snrlama) biri dolunca nedeni yazılır ve boştaki her kayıt `waiting` olarak görünür. Servis yeniden başlamak için çalışan job'ların bitmesini bekliyorsa bu da yazılır. Yeni sürüm bilgisi yalnızca [web arayüzü, MCP server](web-interface.tr.md) veya [`auto_update`](updating-and-troubleshooting.tr.md#otomatik-guncelleme) açıkken görünür, çünkü servis yeni sürümü yalnızca o zaman denetler.
+[Yeni job sınırlarından](configuration.tr.md#sunucudaki-job-saysn-snrlama) biri dolunca nedeni yazılır ve boştaki her kayıt `waiting` olarak görünür. Servis yeniden başlamak için çalışan job'ların bitmesini bekliyorsa bu da yazılır.
 
 Servis yanıt verirse çıkış kodu `0`, hiçbir servis yanıt vermezse `1` olur. Bu yüzden komutu izleme script'lerinde kullanabilirsiniz. Komut `reload` gibi `<data_dir>/control.sock` socket'ini kullanır. Bu socket'i yalnızca servis kullanıcısı ve `root` açabilir.
 

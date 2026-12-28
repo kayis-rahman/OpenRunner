@@ -45,7 +45,7 @@ refuse_other_directories() {
     config="$(plutil -extract EnvironmentVariables.OPENRUNNER_CONFIG raw -o - "$plist")" ||
         die "cannot read the config file of the service from $plist"
     [[ "$config" == "$config_dir/config.toml" ]] ||
-        die "$plist uses $config. Update that installation with 'openrunner update'."
+        die "$plist uses $config. Change that installation with its own install script."
 }
 
 # The first installation starts the service. After that a running service sees

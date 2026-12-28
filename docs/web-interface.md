@@ -7,7 +7,6 @@ The running service can serve a web interface and an MCP server. Both are off by
 - cancel a running job
 - change the settings of `config.toml`
 - add and remove registrations
-- install a new version of OpenRunner
 - restart the service
 
 The web interface is for a browser. The MCP server is for an AI client, for example Claude Code. They share one address and port, and each one has its own secret. You can use one without the other.
@@ -119,7 +118,7 @@ The language follows your browser and the theme follows your system. You can cha
 | **Jobs**          | Filter the jobs by state, repository and registration; open a job to see its steps, logs and summaries, follow a running step live, or cancel the job                                         |
 | **Registrations** | Add a repository, an organization, or an enterprise, or remove one, on GitHub or on a [Gitea or Forgejo server](gitea.md) with `https`; connect the server with a [GitHub App](github-app.md) |
 | **Settings**      | Change the settings of `config.toml`; the page names the settings that wait for a restart or for the next command, and locks the ones that an environment variable sets                       |
-| **System**        | See the version and the machine, install a new version, or restart the service                                                                                                                |
+| **System**        | See the version and the machine, or restart the service                                                                                                                                       |
 
 - **Sessions**: A session ends 7 days after its last use. A restart of the service also ends it.
 - **Starting**: After a start, a registration shows as starting while the service cleans up. It takes no job until then. See [Startup Crash Cleanup](observability-and-maintenance.md#startup-crash-cleanup).
@@ -127,11 +126,11 @@ The language follows your browser and the theme follows your system. You can cha
 - **Jobs**: The page shows the jobs that this service ran while the web interface or the MCP server was on. See [Job History](observability-and-maintenance.md#job-history).
 - **Registrations**: You type a registration token, a removal token, or a personal access token (PAT) each time. The service uses it for that one step and does not save it. Removing a registration here also deletes its own values from `config.toml`. `openrunner remove` leaves them in the file.
 - **Settings**: A saved change keeps the comments of the file. If the service could not start with a change, it refuses the change and leaves the file as it is.
-- **Restart and update**: The service takes no new job, waits for the running jobs, and then restarts. See [Updating from the Web Interface](updating-and-troubleshooting.md#updating-from-the-web-interface).
+- **Restart**: The service takes no new job, waits for the running jobs, and then restarts. See [Restarting the Service After Update](updating-and-troubleshooting.md#restarting-the-service-after-update).
 
 ### The Settings Page Is Read-Only
 
-The service needs write access to the directory of `config.toml`. On Linux, an installation from before the web interface does not give it. Run the new `deploy/install.sh` once, then restart the service with `sudo systemctl restart openrunner` when no job runs. `openrunner update` does not change the `systemd` unit.
+The service needs write access to the directory of `config.toml`. On Linux, an installation from before the web interface does not give it. Run the new `deploy/install.sh` once, then restart the service with `sudo systemctl restart openrunner` when no job runs.
 
 ## Turning On the MCP Server
 
@@ -196,7 +195,7 @@ Clients with a JSON configuration often take this form:
 
 | Tool                  | Changes something | What it does                                                                                        |
 |-----------------------|-------------------|-----------------------------------------------------------------------------------------------------|
-| `get_status`          | No                | Shows the version, a newer version, each registration, and why no new job is taken                  |
+| `get_status`          | No                | Shows the version, each registration                 , and why no new job is taken                  |
 | `list_jobs`           | No                | Lists the jobs in the history, 25 on a page, all or by state, repository and registration           |
 | `get_job`             | No                | Shows a job with its steps and errors                                                               |
 | `get_step_log`        | No                | Reads the log of a step in parts of at most 32 KiB                                                  |
@@ -207,8 +206,7 @@ Clients with a JSON configuration often take this form:
 | `add_registration`    | Yes               | Adds a repository, an organization, or an enterprise                                                |
 | `connect_github_app`  | Yes               | Gives the address of a page that connects the service with a [GitHub App](github-app.md) of its own |
 | `remove_registration` | Yes               | Removes a registration and its own values in `config.toml`                                          |
-| `install_update`      | Yes               | Installs the newer version that `get_status` shows                                                  |
-| `get_operation`       | No                | Shows the result of the last added or removed registration or installed version                     |
+| `get_operation`       | No                | Shows the result of the last added or removed registration                                          |
 | `restart_service`     | Yes               | Restarts the service after its running jobs                                                         |
 
 ### Before You Give an AI Client Access

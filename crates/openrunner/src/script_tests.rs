@@ -2666,3 +2666,36 @@ async fn host_script_runs_without_docker_and_handles_files_and_workdir() {
         ran2.1.lines
     );
 }
+
+/// Security audit finding 6: the scripts, the event and the command files of
+/// a step hold secrets, so their owner alone can read them.
+#[cfg(unix)]
+#[test]
+fn the_files_of_a_step_are_for_their_owner_alone() {
+    let root = TempDir::new().unwrap();
+    let directories = Directories::new(
+        root.path().join("work"),
+        root.path().join("externals"),
+        &|_| None,
+    );
+    let mut contexts = JobContexts::from_message(&body(|_| {})).unwrap();
+    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+
+    initialize_files(&directories, &mut contexts).unwrap();
+    let commands = directories.temp().join(FILE_COMMANDS);
+    assert_eq!(mode(&commands), 0o700);
+    let files: Vec<_> = fs::read_dir(&commands).unwrap().collect();
+    assert!(!files.is_empty());
+    for file in files {
+        let path = file.unwrap().path();
+        assert_eq!(mode(&path), 0o600, "{}", path.display());
+    }
+
+    let script = root.path().join("step.sh");
+    write_new(&script, "echo secret").unwrap();
+    assert_eq!(mode(&script), 0o600);
+
+    let event = root.path().join("event.json");
+    write_replacing(&event, "{}").unwrap();
+    assert_eq!(mode(&event), 0o600);
+}

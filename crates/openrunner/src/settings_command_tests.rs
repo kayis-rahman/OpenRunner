@@ -142,7 +142,7 @@ fn set_takes_every_kind_of_value() {
         ("max_concurrent_jobs", "2", "max_concurrent_jobs = 2"),
         ("min_free_disk", "10GB", "min_free_disk = \"10GB\""),
         ("cache_max_size", "5GB", "cache_max_size = \"5GB\""),
-        ("auto_update", "true", "auto_update = true"),
+        ("github_app_sync", "true", "github_app_sync = true"),
         (
             "fork_pull_requests_disabled",
             "api,web",
@@ -175,7 +175,7 @@ fn a_refused_change_leaves_the_file_as_it_is() {
         vec!["set", "log_level", "loud"],
         vec!["set", "history_max_days", "-1"],
         vec!["set", "history_max_days", "seven"],
-        vec!["set", "auto_update", "yes"],
+        vec!["set", "github_app_sync", "yes"],
         vec!["set", "log_levle", "debug"],
         // Only an edit of the file changes a secret.
         vec!["set", "mcp_token_hash", "x"],

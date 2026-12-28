@@ -25,9 +25,7 @@ use crate::password::tests::Console;
 use crate::remove::tests as removing;
 use crate::remove::tests::REMOVE_TOKEN;
 use crate::restart::StartCheck;
-use crate::test_files::{bin_link, installed_binary, link_binary, linked_binary, set_mode};
-use crate::update::tests::{TestSigner, mount_here, sample_signer, trust_client};
-use crate::updates::tests::{NEW, find, updates};
+use crate::test_files::set_mode;
 
 const PAT: &str = "pat-value-for-tests";
 const TENANT_CALL: &str = "/actions/runner-registration";
@@ -37,11 +35,7 @@ const NOWHERE: &str = "https://127.0.0.1:1/";
 type Reloads = mpsc::Receiver<oneshot::Sender<()>>;
 
 /// The operations of a process that has no GitHub to talk to.
-pub(crate) fn offline(
-    data: &Path,
-    settings: Rc<SettingsStore>,
-    updates: Rc<Updates>,
-) -> (Operations, Worker) {
+pub(crate) fn offline(data: &Path, settings: Rc<SettingsStore>) -> (Operations, Worker) {
     let github = GitHub {
         api: Api::with_base(NOWHERE.to_owned(), adding::no_wait),
         client: Client::new(),
@@ -51,14 +45,7 @@ pub(crate) fn offline(
     };
     let host = Rc::new(RefCell::new(adding::host()));
     let apps = AppStore::new(data);
-    operations(
-        github,
-        Registrations::new(data),
-        apps,
-        host,
-        settings,
-        updates,
-    )
+    operations(github, Registrations::new(data), apps, host, settings)
 }
 
 /// A serving process with a mock as its GitHub.
@@ -68,7 +55,6 @@ pub(crate) struct Machine {
     pub(crate) operations: Operations,
     pub(crate) worker: Cell<Option<(Worker, Reloads)>>,
     pub(crate) log: Rc<RefCell<Console>>,
-    updates: Rc<Updates>,
     /// The registrations and the config file that each reload found.
     reloads: RefCell<Vec<(Vec<String>, String)>>,
 }
@@ -101,14 +87,12 @@ impl Machine {
         let host = Rc::new(RefCell::new(adding::host()));
         let data = root.path().join("data");
         let settings = Rc::new(settings);
-        let updates = updates(&data, Rc::clone(&settings), trust_client(tls));
         let (operations, worker) = operations(
             github,
             Registrations::new(&data),
             AppStore::new(&data),
             Rc::clone(&host),
             settings,
-            Rc::clone(&updates),
         );
         Self {
             root,
@@ -116,7 +100,6 @@ impl Machine {
             operations,
             worker: Cell::new(Some((worker, requests))),
             log: Rc::default(),
-            updates,
             reloads: RefCell::default(),
         }
     }
@@ -963,67 +946,6 @@ async fn values_that_cannot_be_removed_are_reported() {
     let log = machine.logged();
     assert_eq!(log.len(), 1, "{log:?}");
     assert!(log[0].contains("repo-a"), "{log:?}");
-}
-
-/// A process that loads its new versions from `url`, knows of [`NEW`] and
-/// was started through the link to the returned binary.
-fn updatable(tls: &TlsMock, url: &str) -> (Machine, PathBuf) {
-    let machine = Machine::new(tls, &format!("update_url = \"{url}\"\n"));
-    let old = installed_binary(&machine.data(), "0.0.1");
-    fs::create_dir_all(old.parent().unwrap()).unwrap();
-    fs::write(&old, "old").unwrap();
-    link_binary(&old, &bin_link(&machine.data(), "link"));
-    find(&machine.updates, NEW);
-    (machine, old)
-}
-
-#[tokio::test(flavor = "current_thread")]
-async fn an_update_installs_the_version_that_was_found() {
-    let tls = TlsMock::start().await;
-    let binary = mount_here(&tls, "v999.0.0", &sample_signer()).await;
-    let (machine, _) = updatable(&tls, &tls.url("/releases"));
-    let started = machine.operations.update();
-    let ended = machine.carried_out(started).await;
-    assert_eq!(ended, done(1, Kind::Update, NEW));
-    let installed = installed_binary(&machine.data(), NEW);
-    let link = bin_link(&machine.data(), "link");
-    assert_eq!(linked_binary(&link), installed);
-    assert_eq!(fs::read(&installed).unwrap(), binary);
-    assert_eq!(machine.updates.new_version(), None);
-    assert_eq!(machine.logged(), Vec::<String>::new());
-}
-
-/// The service goes on with the version it has, and the admin can try again.
-#[tokio::test(flavor = "current_thread")]
-async fn a_failed_update_tells_why_and_keeps_the_version() {
-    let other = || TestSigner::new([0x99; 32], [0x33; 8]);
-    for (code, signer) in [
-        ("not_trusted", Some(other())),
-        ("not_installed", Some(sample_signer())),
-        ("bad_release", None),
-        ("release_unreachable", None),
-    ] {
-        let tls = TlsMock::start().await;
-        if let Some(signer) = signer {
-            mount_here(&tls, "v999.0.0", &signer).await;
-        }
-        let url = match code {
-            "release_unreachable" => NOWHERE.to_owned(),
-            _ => tls.url("/releases"),
-        };
-        let (machine, old) = updatable(&tls, &url);
-        if code == "not_installed" {
-            fs::write(machine.data().join("versions/999.0.0"), "a file").unwrap();
-        }
-        let started = machine.operations.update();
-        let ended = machine.carried_out(started).await;
-        assert_eq!((ended.state, ended.code), (State::Failed, Some(code)));
-        assert_eq!(linked_binary(&bin_link(&machine.data(), "link")), old);
-        assert_eq!(machine.updates.new_version().as_deref(), Some(NEW));
-        let log = machine.logged();
-        assert_eq!(log.len(), 1, "{log:?}");
-        assert!(log[0].contains("version 999.0.0 failed"), "{log:?}");
-    }
 }
 
 /// A code as GitHub gives one for a registered App.

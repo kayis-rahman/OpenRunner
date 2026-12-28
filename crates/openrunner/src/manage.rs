@@ -124,10 +124,6 @@ pub struct Status {
     pub restarting: bool,
     /// Why the process takes no new job, if a limit keeps it from that.
     pub hold: Option<Hold>,
-    /// The version that is newer than this program, if one is known.
-    pub new_version: Option<String>,
-    /// Whether the process can install a new version and restart on it.
-    pub can_update: bool,
     pub github_app: AppLink,
     pub registrations: Vec<RegistrationStatus>,
 }
@@ -146,9 +142,6 @@ impl Status {
         if let Some(hold) = &self.hold {
             let hold = one_line(&hold.to_string());
             text.push_str(&["No new job is taken: ", &hold, ".\n"].concat());
-        }
-        if let Some(version) = &self.new_version {
-            text.push_str(&["Version ", &one_line(version), " is available.\n"].concat());
         }
         text.push_str(&self.github_app.text().unwrap_or_default());
         if self.registrations.is_empty() {
@@ -368,19 +361,6 @@ impl Manager {
         self.operations.remove(removal)
     }
 
-    /// Starts to install the new version that was found. The process
-    /// restarts on it by itself after the running jobs.
-    ///
-    /// # Errors
-    ///
-    /// Fails when the process waits for its restart already or could not
-    /// restart, or the operation cannot start.
-    pub fn update(&self) -> Result<Operation, OperationError> {
-        self.check_not_restarting()?;
-        self.restarter.check()?;
-        self.operations.update()
-    }
-
     /// Whether the process takes no new job and restarts after the running
     /// ones.
     #[must_use]
@@ -457,8 +437,6 @@ impl Manager {
             can_restart: self.restarter.is_possible(),
             restarting: self.is_restarting(),
             hold,
-            new_version: self.operations.updates().new_version(),
-            can_update: self.operations.updates().can_install(),
             github_app: self.github_app(),
             registrations,
         }

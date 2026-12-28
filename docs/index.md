@@ -9,10 +9,10 @@ One `openrunner` process serves multiple repository, organization, and enterpris
 - **Single-process multi-registration**: Configure multiple repositories, organizations, or enterprises under one `data_dir` and run them from one service.
 - **Low idle footprint**: Connects with a single-threaded Tokio runtime, minimal dependencies, and static musl binaries on Linux. In idle memory measurements with 3 registrations on AlmaLinux arm64, OpenRunner used at most 8156 kB `Pss`, and the official runner used at least 272278 kB. The [Benchmarks](benchmarks.md) page has every value.
 - **Hybrid execution (`auto`, `host`, `container`)**: By default (`execution_mode = "auto"`), plain jobs execute directly on the host without requiring Docker, while jobs using `container:`, `services:`, Docker registry actions, or Dockerfile actions run in Docker containers when Docker is available.
-- **Cross-platform support**: Published static Linux binaries (`linux-x64` and `linux-arm64`), an Apple Silicon macOS binary (`darwin-arm64`), and Windows binaries (`windows-x64` and `windows-arm64`), each signed with `minisign` and verified during `openrunner update`.
+- **Cross-platform support**: Builds for Linux (`x64` and `arm64`), Apple Silicon macOS and Windows (`x64` and `arm64`).
 - **Drop-in `systemd`, `LaunchAgent`, and Windows service deployment**: Install scripts (`deploy/install.sh`, `deploy/install-macos.sh`, and `deploy/install.ps1`) preview changes in dry-run mode first, let only the service account and the administrators read the settings, apply SELinux `bin_t` labels where enforcing, and switch versions atomically.
 - **Built-in observability and controls**: Optional Prometheus `/metrics` endpoint, fork pull request rejection per registration, shared action/tool cache size limits, startup crash cleanup, and pre/post-job hook scripts.
-- **Optional web interface and MCP server**: Follow jobs live, read their logs, change settings, add registrations, and install updates from a browser or from an AI client. Both are off by default and listen only on the machine itself.
+- **Optional web interface and MCP server**: Follow jobs live, read their logs, change settings, and add registrations from a browser or from an AI client. Both are off by default and listen only on the machine itself.
 
 ## Supported Platforms
 
@@ -39,6 +39,6 @@ One `openrunner` process serves multiple repository, organization, and enterpris
 | [Job Images](job-images.md)                                       | Images with the common build tools and one language each, their tags, and fixed versions                              |
 | [Security and Hooks](security-and-hooks.md)                       | Fork PR blocking, file permissions, secret masking, TLS, hardening, and job hooks                                     |
 | [Observability and Maintenance](observability-and-maintenance.md) | Prometheus `/metrics`, startup crash cleanup, shared caches, and diagnostic logs                                      |
-| [Updating and Troubleshooting](updating-and-troubleshooting.md)   | Signed `openrunner update`, service restarts, and common issue diagnostics                                            |
+| [Updating and Troubleshooting](updating-and-troubleshooting.md)   | Installing a newer build, service restarts, and common issue diagnostics                                              |
 | [Benchmarks](benchmarks.md)                                       | Side-by-side memory and workflow benchmarks against `actions/runner`                                                  |
 | [Runner Protocol](protocol.md)                                    | Wire protocol specification backed by source references and scrubbed captures                                         |

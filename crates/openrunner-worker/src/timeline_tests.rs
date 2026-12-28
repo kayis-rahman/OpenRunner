@@ -956,3 +956,31 @@ async fn timeline_rich_issue_add_mask_notice_diag_and_summary_uploads() {
     assert!(sent.iter().any(|item| matches!(item, Sent::Upload(id, body) if id == SETUP && body.contains("##[warning]raw matched line"))));
     dir.remove();
 }
+
+/// Security audit finding 5: the title and the file of an annotation are
+/// masked like its message.
+#[tokio::test(start_paused = true)]
+async fn the_title_and_the_file_of_an_annotation_are_masked() {
+    let dir = Dir::new("masked-annotation");
+    let queues = Queues::new(Fake::default());
+    let mut timeline = Timeline::new(&queues, masker(), &dir.0, JOB, clock).expect("a timeline");
+    let mut step = timeline.step(SETUP, "Run").expect("a step");
+    timeline.start(&mut step);
+    let issue = Issue {
+        title: Some(format!("title {SECRET}")),
+        file: Some(format!("{SECRET}.rs")),
+        ..Issue::plain(AnnotationLevel::Failure, "failed")
+    };
+    timeline.issue(&mut step, issue).expect("an issue");
+    timeline
+        .complete(step, TaskResult::Failed)
+        .expect("a completed step");
+    let completed = queues
+        .serve(async { timeline.end() })
+        .await
+        .expect("a timeline end");
+    let annotation = &completed.step_results[0].annotations[0];
+    assert_eq!(annotation.title.as_deref(), Some("title ***"));
+    assert_eq!(annotation.path.as_deref(), Some("***.rs"));
+    dir.remove();
+}

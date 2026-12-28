@@ -68,9 +68,10 @@ impl Terminal for Console {
 struct Service {
     dir: TempDir,
     jobs: CurrentSettings,
+    /// The environment of the process.
+    env: Vec<(String, String)>,
     log_level: Rc<Cell<LogLevel>>,
     log_format: Rc<Cell<LogFormat>>,
-    auto_update: watch::Sender<bool>,
     github_app_sync: watch::Sender<bool>,
     host: Rc<RefCell<Host>>,
     log: Rc<RefCell<Console>>,
@@ -89,16 +90,14 @@ impl Service {
             .iter()
             .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
             .collect();
-        let jobs = CurrentSettings::new(JobSettings {
-            env,
-            ..no_results()
-        });
+        // Jobs get no `OPENRUNNER_` variable, as in a serving process.
+        let jobs = CurrentSettings::new(no_results());
         let service = Self {
             dir,
             jobs,
+            env,
             log_level: Rc::new(Cell::new(LogLevel::Info)),
             log_format: Rc::new(Cell::new(LogFormat::Text)),
-            auto_update: watch::Sender::new(false),
             github_app_sync: watch::Sender::new(true),
             host: Rc::new(RefCell::new(host())),
             log: Rc::default(),
@@ -129,10 +128,10 @@ impl Service {
         self.changes.replace(Some(changes));
         let in_use = InUse {
             jobs: self.jobs.clone(),
+            env: self.env.clone(),
             access: Rc::new(Access::new(&config)),
             log_level: Rc::clone(&self.log_level),
             log_format: Rc::clone(&self.log_format),
-            auto_update: self.auto_update.clone(),
             github_app_sync: self.github_app_sync.clone(),
             host: Rc::clone(&self.host),
         };
@@ -369,28 +368,6 @@ async fn a_changed_log_level_holds_without_a_restart() {
     assert_eq!(service.log_level.get(), LogLevel::Trace);
     assert_eq!(service.logged("Settings reloaded: log_level."), 1);
     assert_eq!(service.logged("error: "), 1);
-}
-
-/// Each time it is told of the setting, the service asks for a new version.
-#[tokio::test(flavor = "current_thread", start_paused = true)]
-async fn a_changed_auto_update_is_told_once_without_a_restart() {
-    let service = Service::new(Some(""), &[]);
-    let mut told = service.auto_update.subscribe();
-    service
-        .while_running(async {
-            service.write("auto_update = true");
-            sleep(NOTICED).await;
-            assert!(told.has_changed().unwrap());
-            assert!(*told.borrow_and_update());
-            service.write("auto_update = true\nlog_level = \"debug\"");
-            sleep(NOTICED).await;
-            assert!(!told.has_changed().unwrap());
-            service.write("");
-            sleep(NOTICED).await;
-            assert!(!*told.borrow_and_update());
-        })
-        .await;
-    assert_eq!(service.logged("Settings reloaded: auto_update."), 1);
 }
 
 #[tokio::test(flavor = "current_thread", start_paused = true)]

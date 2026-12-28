@@ -149,11 +149,12 @@ pub struct Reloader {
 /// Where a serving process holds the settings that a reload changes.
 pub struct InUse {
     pub jobs: CurrentSettings,
+    /// The whole process environment. A reload reads the config with it, since
+    /// the environment of jobs lacks the runner's own `OPENRUNNER_` variables.
+    pub env: Vec<(String, String)>,
     pub access: Rc<Access>,
     pub log_level: Rc<Cell<LogLevel>>,
     pub log_format: Rc<Cell<LogFormat>>,
-    /// Told only of a change.
-    pub auto_update: watch::Sender<bool>,
     /// Told only of a change.
     pub github_app_sync: watch::Sender<bool>,
     /// What the registrations that this process adds tell about the machine.
@@ -302,8 +303,9 @@ impl Reloader {
     /// Reads the file and puts the changed settings in use; returns a line
     /// for each kind of change.
     fn reload_settings(&mut self) -> Result<Vec<String>, ConfigError> {
-        let env = self.in_use.jobs.get();
-        let next = Config::load(&self.path, self.from_file, &|name| lookup(&env.env, name))?;
+        let next = Config::load(&self.path, self.from_file, &|name| {
+            lookup(&self.in_use.env, name)
+        })?;
         next.check_serving()?;
         self.from_file = self.seen.file.is_some();
         let live = changed(&self.config, &next, Applies::NewJobs);
@@ -362,10 +364,6 @@ impl Reloader {
         self.in_use.access.update(&next);
         self.in_use.log_level.set(next.log_level);
         self.in_use.log_format.set(next.log_format);
-        self.in_use.auto_update.send_if_modified(|is_on| {
-            let was_on = std::mem::replace(is_on, next.auto_update);
-            was_on != next.auto_update
-        });
         self.in_use.github_app_sync.send_if_modified(|is_on| {
             let was_on = std::mem::replace(is_on, next.github_app_sync);
             was_on != next.github_app_sync

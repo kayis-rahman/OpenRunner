@@ -1,6 +1,6 @@
 # CLI Reference
 
-OpenRunner provides thirteen subcommands: `configure`, `remove`, `run`, `update`, `reload`, `list`, `status`, `doctor`, `settings`, `set`, `web-password`, `mcp-token`, and `app connect`. Option names are matched case-insensitively. For any argument repeated on the command line, the first value wins.
+OpenRunner provides twelve subcommands: `configure`, `remove`, `run`, `reload`, `list`, `status`, `doctor`, `settings`, `set`, `web-password`, `mcp-token`, and `app connect`. Option names are matched case-insensitively. For any argument repeated on the command line, the first value wins.
 
 ## Global Options
 
@@ -96,25 +96,6 @@ openrunner run
 !!! note "`openrunner service` on Windows"
     The Windows service that `install.ps1` installs starts OpenRunner with this command. It works only when Windows starts it as a service. Use `openrunner run` in a terminal.
 
-## `openrunner update`
-
-Checks for or installs a signed OpenRunner release into `<data_dir>/versions/<version>/openrunner` and atomically replaces `bin_link`, or the link `<data_dir>/versions/openrunner` when `bin_link` points to it. A running service then takes no new job, waits for its running jobs and restarts itself on the new version. See [Restarting the Service After Update](updating-and-troubleshooting.md#restarting-the-service-after-update).
-
-```sh
-openrunner update --check
-openrunner update
-openrunner update --version <version>
-```
-
-### `update` Options
-
-| Option                | Type   | Description                                                                             |
-|-----------------------|--------|-----------------------------------------------------------------------------------------|
-| `--check`             | Flag   | Query release metadata and report whether a newer version exists without changing files |
-| `--version <version>` | String | Download and install a specific version (for example `<version>`)                       |
-| `--bin-link <path>`   | Path   | Override `bin_link` from config for this update invocation                              |
-| `--force`             | Flag   | Install even when the target version matches or is older than the running binary        |
-
 ## `openrunner reload`
 
 Makes the running service read its config file and its registrations again at once and prints the result. The command has no options.
@@ -145,7 +126,7 @@ Asks the running service what it does. The answer shows the version, the start t
 sudo -u openrunner openrunner status
 ```
 
-While a [limit for new jobs](configuration.md#limiting-the-jobs-of-the-server) is reached, the answer names the reason and shows each idle registration as `waiting`. The answer also tells when the service waits for its running jobs before a restart. It names a newer version only while the [web interface or the MCP server](web-interface.md) or [`auto_update`](updating-and-troubleshooting.md#automatic-updates) is on, because the service looks for one only then.
+While a [limit for new jobs](configuration.md#limiting-the-jobs-of-the-server) is reached, the answer names the reason and shows each idle registration as `waiting`. The answer also tells when the service waits for its running jobs before a restart.
 
 The exit code is `0` when the service answered and `1` when no service answers, so a monitoring script can use the command. Like `reload`, it uses the socket `<data_dir>/control.sock`, which only the service user and `root` can open.
 

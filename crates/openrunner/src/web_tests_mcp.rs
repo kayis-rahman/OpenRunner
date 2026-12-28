@@ -147,7 +147,6 @@ fn each_path_of_the_web_interface_has_its_tools() {
             Guarded::Operation => &["get_operation"],
             Guarded::Start(Start::AddRegistration) => &["add_registration"],
             Guarded::Start(Start::RemoveRegistration) => &["remove_registration"],
-            Guarded::Start(Start::Update) => &["install_update"],
             Guarded::ConnectApp => &["connect_github_app"],
         }
     }
@@ -166,7 +165,6 @@ fn each_path_of_the_web_interface_has_its_tools() {
         Guarded::Operation,
         Guarded::Start(Start::AddRegistration),
         Guarded::Start(Start::RemoveRegistration),
-        Guarded::Start(Start::Update),
         Guarded::ConnectApp,
         Guarded::Start(Start::App),
     ]
@@ -845,7 +843,7 @@ async fn a_service_with_a_github_app_gives_a_client_no_address() {
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn a_client_adds_and_removes_registrations_and_installs_a_version() {
+async fn a_client_adds_and_removes_registrations() {
     Server::run(async |server| {
         let kept = server.root.path().join("registrations/kept");
         fs::create_dir_all(&kept).unwrap();
@@ -858,7 +856,6 @@ async fn a_client_adds_and_removes_registrations_and_installs_a_version() {
             ("add_registration", both, "one_token"),
             ("add_registration", named, "bad_request"),
             ("remove_registration", unknown, "unknown_registration"),
-            ("install_update", json!({}), "cannot_install"),
         ] {
             let refused = refused_by(&server, tool, &arguments).await;
             assert_eq!(refused, json!({ "error": code }), "{tool}");
@@ -882,15 +879,6 @@ async fn a_client_adds_and_removes_registrations_and_installs_a_version() {
         let pair = server.cookie().await;
         assert_eq!(server.operation(&pair).await, *operation);
         assert!(kept.exists());
-    })
-    .await;
-    Server::run(async |server| {
-        server.make_updatable();
-        let status = done(&server, "get_status", &json!({})).await;
-        assert_eq!(status["new_version"], NEW);
-        let started = done(&server, "install_update", &json!({})).await;
-        assert_eq!(started["operation"]["kind"], "update");
-        assert_eq!(started["operation"]["name"], NEW);
     })
     .await;
 }

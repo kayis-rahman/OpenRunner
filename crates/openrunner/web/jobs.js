@@ -208,15 +208,6 @@ function registrationList(registrations) {
   ];
 }
 
-/** Tells that there is a new version, and where it can be installed. */
-function updateNotice({ new_version: version, restarting }) {
-  if (!version || restarting) {
-    return null;
-  }
-  const link = el("a", { href: "#/system" }, t("update.open"));
-  return el("p", { class: "notice news" }, t("update.available", { version }), " ", link);
-}
-
 export function statusView(root, signal) {
   repeat(signal, WAIT, async () => {
     const [status, page] = await Promise.all([
@@ -228,7 +219,6 @@ export function statusView(root, signal) {
       el("h1", {}, t("menu.status")),
       status.restarting && el("p", { class: "notice" }, t("restart.waiting")),
       status.hold && el("p", { class: "notice" }, t(`hold.${status.hold.reason}`, status.hold)),
-      updateNotice(status),
       el("h2", {}, t("status.registrations")),
       registrationList(status.registrations),
       el("h2", {}, t("status.recent")),

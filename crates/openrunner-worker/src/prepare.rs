@@ -22,6 +22,8 @@ pub const MARKER: &str = "not kept";
 
 /// The directory levels the read permission check walks at most.
 const PERMISSION_LEVELS: usize = 100;
+/// The temp folder of a job is for the account that runs it alone.
+const TEMP_MODE: u32 = 0o700;
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum PrepareError {
@@ -129,7 +131,14 @@ pub fn mount(directories: &Directories) -> Result<(), PrepareError> {
 /// [`PrepareError::Directory`] when `temp` cannot be created after cleanup.
 pub fn init_temp(temp: &Path) -> Result<(), PrepareError> {
     clean_temp(temp);
-    make(temp)
+    make(temp)?;
+    // Step scripts and command files in it hold secrets.
+    modes::set(temp, TEMP_MODE).map_err(|error| {
+        PrepareError::Directory(format!(
+            "Cannot make the directory '{}' private: {error}",
+            temp.display()
+        ))
+    })
 }
 
 /// [`init_temp`] off the runtime thread, since a large directory takes a while.

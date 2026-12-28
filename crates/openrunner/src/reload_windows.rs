@@ -13,7 +13,6 @@ use openrunner_windows::pipe::{Unreached, reach};
 use tokio::net::windows::named_pipe::{NamedPipeClient, NamedPipeServer};
 
 use super::{ANSWER_LIMIT, RequestError, in_use};
-use crate::update::hex_lower;
 
 /// A client as the process sees it.
 pub(super) type Client = NamedPipeServer;
@@ -30,7 +29,9 @@ const BUSY_WAIT: Duration = Duration::from_millis(50);
 /// form that the system has for it.
 fn name_of(dir: &Path) -> String {
     let hash = digest(&SHA256, dir.as_os_str().as_encoded_bytes());
-    format!(r"\\.\pipe\openrunner-{}", hex_lower(&hash.as_ref()[..16]))
+    let mut start = [0; 16];
+    start.copy_from_slice(&hash.as_ref()[..16]);
+    format!(r"\\.\pipe\openrunner-{:032x}", u128::from_be_bytes(start))
 }
 
 /// The name of the pipe for `data_dir`, however that directory is written.

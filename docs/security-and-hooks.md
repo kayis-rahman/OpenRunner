@@ -40,8 +40,7 @@ Masked values are replaced with `***` before log blocks are uploaded or streamed
 
 - Uses `rustls` with `aws-lc-rs` cryptography and the operating system certificate store (`rustls-platform-verifier`).
 - TLS session resumption is disabled.
-- `update_url` strictly requires `https://` and refuses query strings or fragments. Release asset download URLs are also checked to require `https://`.
-- HTTP requests refuse redirects that downgrade HTTPS or exceed 5 redirects during self-update.
+- The service never downloads or installs a version of itself.
 
 ## Host and Service Hardening
 

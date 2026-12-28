@@ -360,8 +360,8 @@ main() {
 
     install_atomic_file "$BINARY" "$installed_bin" "0755" "1"
     label_selinux_versions "$DATA_DIR/versions"
-    # The service can replace the link in its versions directory, so it can
-    # install a new version itself.
+    # A running service restarts when the link it starts through leads to
+    # another binary.
     local service_link="$DATA_DIR/versions/openrunner"
     update_symlink_atomic "$installed_bin" "$service_link"
     update_symlink_atomic "$service_link" "$BIN_LINK"

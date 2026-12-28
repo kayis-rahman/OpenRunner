@@ -112,7 +112,8 @@ pub struct JobSettings {
     /// The client of the live feed: HTTP/1.1 only, as
     /// [`openrunner_protocol::http::upgrade_client`] builds it.
     pub feed_client: Client,
-    /// The values every job's masker starts with: the proxy passwords.
+    /// The values every job's masker starts with: the proxy passwords and
+    /// the credentials of a JIT config.
     pub host_secrets: Vec<String>,
     /// The retries of the launch and results calls and the log uploads.
     pub policy: vss::Policy,

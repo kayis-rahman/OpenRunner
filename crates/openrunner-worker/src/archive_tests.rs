@@ -272,3 +272,42 @@ fn a_comment_that_is_too_long_is_not_read() {
     assert_eq!(comment, None);
     assert!(dest.join("action.yml").exists());
 }
+
+/// Security audit finding 11: links that lead out of the folder through
+/// another link are refused, also when nothing is there yet.
+#[cfg(unix)]
+#[test]
+fn a_chain_of_links_that_leaves_the_folder_is_refused() {
+    let dir = tempdir().unwrap();
+    for (name, second) in [("chain", "d/up/.."), ("dangling", "d/up/../gone")] {
+        let archive = dir.path().join(format!("{name}.tar.gz"));
+        build_tar_gz(&archive, |builder| {
+            append_dir(builder, "d/", 0o755);
+            append_link(builder, EntryType::Symlink, "out", second);
+            append_link(builder, EntryType::Symlink, "d/up", "..");
+        });
+        let dest = dir.path().join(name);
+        let result = extract_tar_gz(&archive, &dest, false, DEFAULT_MAX_EXTRACT_BYTES);
+        assert!(
+            matches!(result, Err(ArchiveError::SymlinkEscape(_))),
+            "{name}: {result:?}"
+        );
+    }
+}
+
+/// Links through other links that stay in the folder are extracted.
+#[cfg(unix)]
+#[test]
+fn a_chain_of_links_that_stays_in_the_folder_is_extracted() {
+    let dir = tempdir().unwrap();
+    let archive = dir.path().join("inside.tar.gz");
+    build_tar_gz(&archive, |builder| {
+        append_dir(builder, "d/", 0o755);
+        append_bytes(builder, "d/file", b"body", 0o644);
+        append_link(builder, EntryType::Symlink, "d/up", "..");
+        append_link(builder, EntryType::Symlink, "again", "d/up/d/file");
+    });
+    let dest = dir.path().join("out");
+    extract_tar_gz(&archive, &dest, false, DEFAULT_MAX_EXTRACT_BYTES).unwrap();
+    assert_eq!(fs::read(dest.join("again")).unwrap(), b"body");
+}

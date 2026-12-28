@@ -7,7 +7,6 @@
 - çalışan bir işi iptal eder
 - `config.toml` ayarlarını değiştirir
 - kayıt ekler ve siler
-- OpenRunner'ın yeni sürümünü yükler
 - servisi yeniden başlatır
 
 Web arayüzü tarayıcıda açılır. MCP server'ı Claude Code gibi bir yapay zekâ istemcisi kullanır. İkisi aynı adresi ve portu paylaşır, ancak giriş bilgileri ayrıdır. Birini açmadan diğerini kullanabilirsiniz.
@@ -119,7 +118,7 @@ Arayüzün dili tarayıcınıza, teması sisteminize göre seçilir. İkisini de
 | **İşler**    | İşleri duruma, repoya ve kayda göre filtrelersiniz. Bir işin adımlarını, log'larını ve özetlerini açar, çalışan adımı canlı izler veya işi iptal edersiniz                                                   |
 | **Kayıtlar** | GitHub'da veya `https` kullanan bir [Gitea veya Forgejo sunucusunda](gitea.tr.md) repository, organization veya enterprise ekler ya da silersiniz; sunucuyu bir [GitHub App](github-app.tr.md)'e bağlarsınız |
 | **Ayarlar**  | `config.toml` ayarlarını değiştirirsiniz. Sayfa, yeniden başlatmayı veya sonraki komutu bekleyen ayarları belirtir ve bir environment variable'ın belirlediği ayarları kilitler                              |
-| **Sistem**   | Sürümü ve makineyi görür, yeni sürümü yükler veya servisi yeniden başlatırsınız                                                                                                                              |
+| **Sistem**   | Sürümü ve makineyi görür veya servisi yeniden başlatırsınız                                                                                                                                                  |
 
 - **Oturum**: Oturum, son kullanımdan 7 gün sonra kapanır. Servis yeniden başlayınca da kapanır.
 - **Başlıyor**: Servis açıldıktan sonra temizlik yaparken kayıtlar "başlıyor" durumunda görünür. Temizlik bitene kadar iş alınmaz. Ayrıntılar: [Açılışta Crash Cleanup](observability-and-maintenance.tr.md#aclsta-crash-cleanup).
@@ -127,11 +126,11 @@ Arayüzün dili tarayıcınıza, teması sisteminize göre seçilir. İkisini de
 - **İşler**: Sayfa, web arayüzü veya MCP server açıkken bu servisin çalıştırdığı işleri gösterir. Ayrıntılar: [İş Geçmişi](observability-and-maintenance.tr.md#is-gecmisi).
 - **Kayıtlar**: Her işlemde bir registration token, removal token veya personal access token (PAT) girersiniz. Servis token'ı yalnızca o işlemde kullanır ve kaydetmez. Buradan silinen kaydın `config.toml` içindeki kendi ayarları da silinir. `openrunner remove` bu ayarları dosyada bırakır.
 - **Ayarlar**: Kaydedilen değişiklik dosyadaki yorumları korur. Servis bir değişiklikle başlayamayacaksa değişiklik reddedilir ve dosya olduğu gibi kalır.
-- **Yeniden başlatma ve güncelleme**: Servis yeni iş almaz, çalışan işlerin bitmesini bekler ve ardından yeniden başlar. Ayrıntılar: [Web Arayüzünden Güncelleme](updating-and-troubleshooting.tr.md#web-arayuzunden-guncelleme).
+- **Yeniden başlatma**: Servis yeni iş almaz, çalışan işlerin bitmesini bekler ve ardından yeniden başlar. Ayrıntılar: [Güncellemeden Sonra Servisi Yeniden Başlatma](updating-and-troubleshooting.tr.md#guncellemeden-sonra-servisi-yeniden-baslatma).
 
 ### Ayarlar Sayfası Değiştirmeye İzin Vermiyorsa
 
-Servisin `config.toml` dosyasının dizinine yazabilmesi gerekir. Linux'ta web arayüzünden önceki kurulumlar bu izni vermez. Yeni `deploy/install.sh` betiğini bir kez çalıştırın. Ardından çalışan iş yokken servisi `sudo systemctl restart openrunner` ile yeniden başlatın. `openrunner update`, `systemd` unit'ini değiştirmez.
+Servisin `config.toml` dosyasının dizinine yazabilmesi gerekir. Linux'ta web arayüzünden önceki kurulumlar bu izni vermez. Yeni `deploy/install.sh` betiğini bir kez çalıştırın. Ardından çalışan iş yokken servisi `sudo systemctl restart openrunner` ile yeniden başlatın.
 
 ## MCP Server'ı Açma
 
@@ -196,7 +195,7 @@ JSON ile ayarlanan istemciler genellikle şu biçimi kullanır:
 
 | Tool                  | Değişiklik yapar mı? | Ne yapar?                                                                                    |
 |-----------------------|----------------------|----------------------------------------------------------------------------------------------|
-| `get_status`          | Hayır                | Sürümü, varsa yeni sürümü, kayıtları ve yeni iş alınmıyorsa nedenini gösterir                |
+| `get_status`          | Hayır                | Sürümü, kayıtları                    ve yeni iş alınmıyorsa nedenini gösterir                |
 | `list_jobs`           | Hayır                | Geçmişteki işleri listeler, bir sayfada 25 iş vardır. Duruma, repoya ve kayda göre filtreler |
 | `get_job`             | Hayır                | Bir işi, adımlarını ve hatalarını gösterir                                                   |
 | `get_step_log`        | Hayır                | Bir adımın log'unu en çok 32 KiB'lık parçalarla okur                                         |
@@ -207,8 +206,7 @@ JSON ile ayarlanan istemciler genellikle şu biçimi kullanır:
 | `add_registration`    | Evet                 | Repository, organization veya enterprise ekler                                               |
 | `connect_github_app`  | Evet                 | Servisi kendisine ait bir [GitHub App](github-app.tr.md)'e bağlayan sayfanın adresini verir  |
 | `remove_registration` | Evet                 | Kaydı ve `config.toml` içindeki kendi ayarlarını siler                                       |
-| `install_update`      | Evet                 | `get_status` tool'unun gösterdiği yeni sürümü yükler                                         |
-| `get_operation`       | Hayır                | Son kayıt ekleme, kayıt silme veya sürüm yükleme işleminin sonucunu gösterir                 |
+| `get_operation`       | Hayır                | Son kayıt ekleme veya silme işleminin                      sonucunu gösterir                 |
 | `restart_service`     | Evet                 | Çalışan işler bitince servisi yeniden başlatır                                               |
 
 ### Yapay Zekâ İstemcisine Erişim Vermeden Önce

@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::fmt;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -43,6 +43,7 @@ use openrunner_worker::workflow_commands::{
 use crate::action_exec::apply_node_extra_lib_env;
 use crate::contexts::{self, JobContexts};
 use crate::expression_log::ExpressionLog;
+use crate::files::create_private_dir;
 use crate::steps::CANCELED;
 
 /// The directory of the file command files, under `_temp`.
@@ -1498,7 +1499,7 @@ pub(crate) fn write_event(
     contexts: &mut JobContexts,
 ) -> Result<(), Outcome> {
     let directory = directories.temp().join(WORKFLOW);
-    fs::create_dir_all(&directory).map_err(|failure| error(&failure))?;
+    create_private_dir(&directory).map_err(|failure| error(&failure))?;
     let Some((_, value)) = github_pairs(contexts)
         .iter()
         .find(|(key, _)| key.eq_ignore_ascii_case("event"))
@@ -1520,10 +1521,7 @@ pub(crate) fn write_event(
 fn write_replacing(path: &Path, contents: &str) -> Result<(), std::io::Error> {
     let name = format!(".{}.tmp", new_guid().map_err(std::io::Error::other)?);
     let temporary = path.with_file_name(name);
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&temporary)?;
+    let mut file = private_file().create_new(true).open(&temporary)?;
     file.write_all(contents.as_bytes())?;
     file.sync_all()?;
     fs::rename(&temporary, path)
@@ -1536,11 +1534,11 @@ pub(crate) fn initialize_files(
     contexts: &mut JobContexts,
 ) -> Result<(), std::io::Error> {
     let directory = directories.temp().join(FILE_COMMANDS);
-    fs::create_dir_all(&directory)?;
+    create_private_dir(&directory)?;
     let suffix = new_guid().map_err(std::io::Error::other)?;
     for (prefix, name) in FILE_COMMAND_FILES {
         let path = directory.join(format!("{prefix}{suffix}"));
-        File::create(&path)?;
+        private_file().create(true).truncate(true).open(&path)?;
         let value = ContextData::String(path.to_string_lossy().into_owned());
         contexts.set_github(name, Some(value));
     }
@@ -1549,8 +1547,18 @@ pub(crate) fn initialize_files(
 
 /// Writes `contents` to the new file `path`.
 fn write_new(path: &Path, contents: &str) -> Result<(), std::io::Error> {
-    let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
+    let mut file = private_file().create_new(true).open(path)?;
     file.write_all(contents.as_bytes())
+}
+
+/// Options that open a file of a job for writing. Step scripts, the event and
+/// the command files hold secrets, so a new one is for its owner alone.
+fn private_file() -> OpenOptions {
+    let mut options = OpenOptions::new();
+    options.write(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options
 }
 
 /// The value of `name` among `pairs`, compared without ASCII case.

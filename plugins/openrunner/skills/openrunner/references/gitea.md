@@ -81,7 +81,7 @@ Gitea answers with `{"runners": [...]}` and the states `online` and `offline`, w
 
 Record the labels of every runner. When another runner has a label that you are about to use, the server gives each job to one of the two, and you cannot tell which: use a label of its own then.
 
-The measurement of the OpenRunner server over SSH stays as `references/server.md` says. When its version is 1.6.1 or older (G1), the move stops at the report: tell the user which version is there, that 1.7.0 or later is needed, and what `openrunner update --check` prints. When the version is not measured, name this condition as the first line of the command list.
+The measurement of the OpenRunner server over SSH stays as `references/server.md` says. When its version is 1.6.1 or older (G1), the move stops at the report: tell the user which version is there, and that 1.7.0 or later is needed. When the version is not measured, name this condition as the first line of the command list.
 
 ## Step 4: Report, then ask
 

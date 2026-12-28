@@ -30,8 +30,6 @@ use crate::remove::{Remove, RemoveError};
 use crate::restart::RestartError;
 use crate::serve::one_line;
 use crate::settings::SettingsStore;
-use crate::update::UpdateError;
-use crate::updates::Updates;
 
 /// How long a process that ends waits for the running operation, counted
 /// from the stop. The service manager kills the process after 90 seconds.
@@ -50,10 +48,6 @@ pub enum OperationError {
     Token,
     #[error("a label is too long")]
     Label,
-    #[error("no new version is known")]
-    NoNewVersion,
-    #[error("the service cannot write to the directory of its installed versions or of its link")]
-    CannotInstall,
     #[error("a GitHub App is connected already")]
     Connected,
     #[error("the answer does not belong to the form that this server gave out last")]
@@ -117,7 +111,6 @@ pub struct Removal {
 pub enum Kind {
     Add,
     Remove,
-    Update,
     /// Takes the GitHub App that was registered for this server.
     Connect,
 }
@@ -146,7 +139,7 @@ pub struct Operation {
     /// Tells it from the others of this process.
     pub id: u64,
     pub kind: Kind,
-    /// The registration, or the version of an update.
+    /// The registration.
     pub name: String,
     pub state: State,
     /// Why it failed, or what a done one could not do.
@@ -175,11 +168,6 @@ impl Current {
         let work = match operation.kind {
             Kind::Add => "Adding",
             Kind::Remove => "Removing",
-            Kind::Update => {
-                return Some(format!(
-                    "The update to version {name} was given up, because the service ends."
-                ));
-            }
             Kind::Connect => {
                 return Some(
                     "Connecting the GitHub App was given up, because the service ends: when the \
@@ -267,7 +255,6 @@ pub struct Operations {
     apps: AppStore,
     /// The name of a registration that is given none.
     default_name: String,
-    updates: Rc<Updates>,
     current: Current,
     /// Whether an operation runs that the service started for itself.
     quiet: Rc<Cell<bool>>,
@@ -282,14 +269,13 @@ pub struct Worker {
     /// What a new registration tells about this machine now.
     host: Rc<RefCell<Host>>,
     settings: Rc<SettingsStore>,
-    updates: Rc<Updates>,
     current: Current,
     quiet: Rc<Cell<bool>>,
     tasks: mpsc::UnboundedReceiver<Task>,
 }
 
 /// The operations on the registrations of `store`, for a machine that
-/// `host` tells about, and the installs of `updates`. `settings` holds the
+/// `host` tells about. `settings` holds the
 /// values of a registration and makes the process take a change. `apps`
 /// keeps the GitHub App of the server.
 #[must_use]
@@ -299,7 +285,6 @@ pub fn operations(
     apps: AppStore,
     host: Rc<RefCell<Host>>,
     settings: Rc<SettingsStore>,
-    updates: Rc<Updates>,
 ) -> (Operations, Worker) {
     let (tasks, received) = mpsc::unbounded_channel();
     let current = Current::default();
@@ -308,7 +293,6 @@ pub fn operations(
         store: store.clone(),
         apps: apps.clone(),
         default_name: host.borrow().default_name.clone(),
-        updates: Rc::clone(&updates),
         current: current.clone(),
         quiet: Rc::clone(&quiet),
         tasks,
@@ -319,7 +303,6 @@ pub fn operations(
         apps,
         host,
         settings,
-        updates,
         current,
         quiet,
         tasks: received,
@@ -332,12 +315,6 @@ impl Operations {
     #[must_use]
     pub fn current(&self) -> Option<Operation> {
         self.current.get()
-    }
-
-    /// The new versions of this program.
-    #[must_use]
-    pub fn updates(&self) -> &Updates {
-        &self.updates
     }
 
     /// Starts to add a registration.
@@ -414,29 +391,6 @@ impl Operations {
             secret,
             args: vec![("registration", name)],
             flags: set(&[("unattended", true), ("local", removal.local)]),
-            reply: None,
-            replace_only: None,
-        })
-    }
-
-    /// Starts to install the new version that was found.
-    ///
-    /// # Errors
-    ///
-    /// Fails when another operation runs, no new version is known or it
-    /// cannot be written.
-    pub fn update(&self) -> Result<Operation, OperationError> {
-        if !self.updates.can_install() {
-            return Err(OperationError::CannotInstall);
-        }
-        let version = self.updates.new_version();
-        self.start(Task {
-            kind: Kind::Update,
-            server: ServerKind::GitHub,
-            name: version.ok_or(OperationError::NoNewVersion)?,
-            secret: None,
-            args: Vec::new(),
-            flags: Vec::new(),
             reply: None,
             replace_only: None,
         })
@@ -645,7 +599,6 @@ impl Worker {
                     None => Box::pin(self.add(&task)).await,
                 },
                 Kind::Remove => Box::pin(self.remove(&task)).await,
-                Kind::Update => Box::pin(self.update(&task)).await,
                 Kind::Connect => Box::pin(self.connect(&task)).await,
             };
             if let Some(name) = ended.name {
@@ -771,13 +724,6 @@ impl Worker {
             },
         }
     }
-
-    async fn update(&self, task: &Task) -> Ended {
-        match self.updates.install(&task.name).await {
-            Ok(()) => Ended::DONE,
-            Err(error) => Ended::failed(update_code(&error), &error),
-        }
-    }
 }
 
 impl Worker {
@@ -844,7 +790,6 @@ fn failure_line(task: &Task, state: State, failure: &str) -> String {
         }
         Kind::Add => format!("The registration {name} was not added: {failure}"),
         Kind::Remove => format!("Removing the registration {name} failed: {failure}"),
-        Kind::Update => format!("The update to version {name} failed: {failure}"),
         Kind::Connect => format!("The GitHub App was not connected: {failure}"),
     }
 }
@@ -932,32 +877,6 @@ fn removal_code(error: &RemoveError) -> &'static str {
         | RemoveError::Prompt(_)
         | RemoveError::NoRegistration(_)
         | RemoveError::Several(_) => "internal",
-    }
-}
-
-fn update_code(error: &UpdateError) -> &'static str {
-    match error {
-        UpdateError::Request { .. } | UpdateError::Http(HttpError::Transport { .. }) => {
-            "release_unreachable"
-        }
-        UpdateError::Http(_)
-        | UpdateError::Json(_)
-        | UpdateError::InvalidVersion(_)
-        | UpdateError::Downgrade { .. }
-        | UpdateError::TagMismatch { .. }
-        | UpdateError::MissingAsset(_)
-        | UpdateError::InvalidAssetUrl(_) => "bad_release",
-        UpdateError::InvalidChecksumLine(_)
-        | UpdateError::MissingChecksum(_)
-        | UpdateError::ChecksumMismatch { .. }
-        | UpdateError::Signature(_)
-        | UpdateError::NotElf
-        | UpdateError::NotMachO
-        | UpdateError::NotPe => "not_trusted",
-        UpdateError::Io { .. } | UpdateError::LinkIsDirectory(_) => "not_installed",
-        UpdateError::Config(_) | UpdateError::UnsupportedArch(_) | UpdateError::Terminal(_) => {
-            "internal"
-        }
     }
 }
 

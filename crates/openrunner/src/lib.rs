@@ -11,7 +11,6 @@ pub mod app_listen;
 pub mod app_page;
 pub mod app_sync;
 pub mod auth_migration;
-pub mod auto_update;
 pub mod cache_server;
 mod cache_store;
 pub mod cli;
@@ -91,8 +90,6 @@ pub mod steps;
 #[cfg(test)]
 mod test_files;
 pub mod token;
-pub mod update;
-pub mod updates;
 pub mod web;
 pub mod web_page;
 mod workspace;

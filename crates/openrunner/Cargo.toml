@@ -15,7 +15,6 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 http-body-util = "0.1.5"
 hyper = { version = "1.13", features = ["http1", "server"] }
 hyper-util = { version = "0.1.21", features = ["tokio"] }
-minisign-verify = "0.3.2"
 openrunner-expr = { path = "../openrunner-expr" }
 openrunner-protocol = { path = "../openrunner-protocol" }
 openrunner-template = { path = "../openrunner-template" }

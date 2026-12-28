@@ -157,7 +157,7 @@ fn only_the_first_install_touches_the_service() {
     }
 }
 
-/// `openrunner update` changes the version without the cask. An older cask does
+/// The install script changes the version without the cask. An older cask does
 /// not take that back, and the same version does not replace the file, because
 /// the service restarts for a new file.
 #[test]

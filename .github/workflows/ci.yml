@@ -84,35 +84,26 @@ jobs:
   rust-macos:
     name: macOS ARM64 lint, test and release build
     needs: changes
-    # A self-hosted Mac runs this job without a container, so no code of a fork
-    # may reach it. The registration refuses such a job too.
-    if: needs.changes.outputs.rust == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: [self-hosted, macOS, openrunner]
-    timeout-minutes: 60
-    env:
-      CARGO: cargo gc
-      # A collection of the mbx store outlives its build, and the end of the job
-      # would kill it halfway. The other builds of this Mac collect the store.
-      MBX_GC_AUTO: 'false'
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: macos-15
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The last path comes first: the mbx shim has to be the first cargo. The
-      # ICU archives stay apart from the ones of the user of this Mac.
-      - name: Use the Rust tools of this Mac
-        run: |
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          echo "$HOME/Library/Application Support/mbx/bin" >> "$GITHUB_PATH"
-          echo "OPENRUNNER_ICU_DIR=$RUNNER_TOOL_CACHE/openrunner-icu" >> "$GITHUB_ENV"
       - name: Install the pinned toolchain
         run: rustup toolchain install
+      - name: Restore the ICU archives
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/openrunner-icu/aarch64-apple-darwin
+          key: icu-${{ runner.os }}-aarch64-apple-darwin-${{ hashFiles('tools/icu/build.sh', 'tools/icu/filter.json') }}
       - name: Build ICU
         run: tools/icu/build.sh aarch64-apple-darwin
       - run: make lint
       - run: make test
       - name: Build release binary
-        run: cargo gc build --release --target aarch64-apple-darwin
+        run: cargo build --release --locked --target aarch64-apple-darwin
       - name: Check Mach-O arm64 binary
         run: file "target/aarch64-apple-darwin/release/openrunner" | grep -q 'Mach-O 64-bit executable arm64'
 
@@ -224,28 +215,29 @@ jobs:
       - run: npm install --global "pyright@${PYRIGHT_VERSION}"
       - run: make capture-check
 
-  openrunner-self-hosted:
-    name: OpenRunner self-hosted verification
-    needs: changes
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, openrunner]
-    timeout-minutes: 10
+  locked-build-tool:
+    name: Locked build tool
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Smoke check workspace, env, output and masking
-        id: check
-        env:
-          SMOKE_SECRET: ci-smoke-secret-value
-        run: |
-          test -f Cargo.toml
-          test -f crates/openrunner/src/main.rs
-          echo "::add-mask::$SMOKE_SECRET"
-          echo "verified=true" >> "$GITHUB_OUTPUT"
-          echo "OPENRUNNER_CI_SMOKE=ok" >> "$GITHUB_ENV"
-          echo "::notice::OpenRunner self-hosted smoke check passed"
-      - name: Verify step outputs and env
-        run: |
-          test "${{ steps.check.outputs.verified }}" = "true"
-          test "$OPENRUNNER_CI_SMOKE" = "ok"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tools/lockedbuild/go.mod
+          cache: false
+      - run: test -z "$(gofmt -l tools/lockedbuild)"
+      - run: go -C tools/lockedbuild vet ./...
+      - run: go -C tools/lockedbuild test ./...
+
+  dependencies:
+    name: Withdrawn and vulnerable crates
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check advisories sources
+          arguments: --all-features --locked
