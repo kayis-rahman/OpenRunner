@@ -16,20 +16,20 @@ One `openrunner` process serves multiple repository, organization, and enterpris
 
 ## Supported Platforms
 
-| Target              | Release Artifact               | Service Manager                           | Hybrid `auto` Behavior                                                 |
-|---------------------|--------------------------------|-------------------------------------------|------------------------------------------------------------------------|
-| Linux `x86_64`      | `openrunner-linux-x64`         | `systemd` (`deploy/install.sh`)           | Host steps native; `container:`/`services:`/Docker actions via Docker  |
-| Linux `aarch64`     | `openrunner-linux-arm64`       | `systemd` (`deploy/install.sh`)           | Host steps native; `container:`/`services:`/Docker actions via Docker  |
-| macOS Apple Silicon | `openrunner-darwin-arm64`      | `LaunchAgent` (`deploy/install-macos.sh`) | Host steps native; `container:`/`services:`/Docker actions via Docker  |
-| Windows `x64`       | `openrunner-windows-x64.exe`   | Windows service (`deploy/install.ps1`)    | Host steps native; `container:`/`services:`/Docker actions are refused |
-| Windows `arm64`     | `openrunner-windows-arm64.exe` | Windows service (`deploy/install.ps1`)    | Host steps native; `container:`/`services:`/Docker actions are refused |
+| Target              | Service Manager                           | Hybrid `auto` Behavior                                                 |
+|---------------------|-------------------------------------------|------------------------------------------------------------------------|
+| Linux `x86_64`      | `systemd` (`deploy/install.sh`)           | Host steps native; `container:`/`services:`/Docker actions via Docker  |
+| Linux `aarch64`     | `systemd` (`deploy/install.sh`)           | Host steps native; `container:`/`services:`/Docker actions via Docker  |
+| macOS Apple Silicon | `LaunchAgent` (`deploy/install-macos.sh`) | Host steps native; `container:`/`services:`/Docker actions via Docker  |
+| Windows `x64`       | Windows service (`deploy/install.ps1`)    | Host steps native; `container:`/`services:`/Docker actions are refused |
+| Windows `arm64`     | Windows service (`deploy/install.ps1`)    | Host steps native; `container:`/`services:`/Docker actions are refused |
 
 ## Documentation Map
 
 | Guide                                                             | Topic                                                                                                                 |
 |-------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
-| [Quick Start](getting-started.md)                                 | Download, verify, install, register, and run your first job                                                           |
-| [Installation](installation.md)                                   | Release verification, Linux `systemd`, macOS `LaunchAgent`, Windows, and source builds                                |
+| [Quick Start](getting-started.md)                                 | Build, install, register, and run your first job                                                                      |
+| [Installation](installation.md)                                   | Build from this fork, Linux `systemd`, macOS `LaunchAgent`, Windows, and source builds                                |
 | [CLI Reference](cli.md)                                           | Commands, flags, compatibility options, and `ACTIONS_RUNNER_INPUT_*` variables                                        |
 | [Configuration](configuration.md)                                 | `config.toml`, `OPENRUNNER_*` environment overrides, limits, proxies, and HTTP tuning                                 |
 | [Registrations Through a GitHub App](github-app.md)               | Connecting a server once and choosing its repositories on GitHub, without a token on the server                       |

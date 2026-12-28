@@ -1,50 +1,16 @@
 # Installation
 
-OpenRunner ships prebuilt release binaries for Linux, Apple Silicon macOS, and Windows, deployment scripts for `systemd`, `LaunchAgent`, and the Windows service, and reproducible build targets for compiling from source.
+This fork publishes no releases, packages, or Homebrew cask. You build OpenRunner from source and install it with its deployment scripts for `systemd`, `LaunchAgent`, and the Windows service. Do not install the downloads or the Homebrew cask of the upstream project: they are not this fork's code.
 
-## Release Artifacts
+## Getting the Binary
 
-Each GitHub Release publishes:
+On Linux and macOS, run the [locked build](https://github.com/kayis-rahman/OpenRunner/blob/main/FORK.md#the-locked-build) in a checkout of [this fork](https://github.com/kayis-rahman/OpenRunner), on a computer and account that run no CI jobs. The commands on this page expect the binary at `$HOME/openrunner-build/openrunner` and run from the checkout. On a separate server, copy the binary there and check out the same commit for the install scripts.
 
-| File                                                                      | Target                  | Notes                                                               |
-|---------------------------------------------------------------------------|-------------------------|---------------------------------------------------------------------|
-| `openrunner-linux-x64`                                                    | Linux `x86_64`          | Static `musl` ELF binary                                            |
-| `openrunner-linux-arm64`                                                  | Linux `aarch64`         | Static `musl` ELF binary                                            |
-| `openrunner-darwin-arm64`                                                 | macOS `arm64`           | Apple Silicon 64-bit Mach-O binary                                  |
-| `openrunner_<version>_amd64.deb`, `openrunner_<version>_arm64.deb`        | Debian, Ubuntu          | Package with the binary, the install script, and the `systemd` unit |
-| `openrunner-<version>-1.x86_64.rpm`, `openrunner-<version>-1.aarch64.rpm` | RHEL, AlmaLinux, Fedora | The same content as an RPM package                                  |
-| `openrunner-darwin-arm64.tar.gz`                                          | macOS `arm64`           | The files that the [Homebrew](#homebrew) cask installs              |
-| `openrunner-windows-x64.exe`                                              | Windows `x64`           | Static 64-bit PE binary                                             |
-| `openrunner-windows-arm64.exe`                                            | Windows `arm64`         | Static 64-bit PE binary                                             |
-| `install.ps1`                                                             | Windows                 | The [install script](#windows)                                      |
-| `<file>.minisig`                                                          | Signature               | Minisign signature for each binary and package                      |
-| `SHA256SUMS`                                                              | Checksums               | SHA-256 digests for all published binaries and packages             |
-| `SHA256SUMS.minisig`                                                      | Signature               | Minisign signature for `SHA256SUMS`                                 |
-
-### Verifying Downloads
-
-Always verify both `SHA256SUMS` and the target binary signature against the embedded OpenRunner release public key (`RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy`):
-
-```sh
-minisign -Vm SHA256SUMS -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-sha256sum -c SHA256SUMS --ignore-missing
-minisign -Vm openrunner-linux-x64 -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-```
-
-On macOS, replace `sha256sum` with `shasum -a 256` and replace `openrunner-linux-x64` with `openrunner-darwin-arm64`. To verify a package, use its file name in place of the binary.
-
-On Windows, `minisign` works the same way. Compare the output of `Get-FileHash` with the line of the file in `SHA256SUMS`:
-
-```powershell
-minisign -Vm SHA256SUMS -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-minisign -Vm openrunner-windows-x64.exe -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-minisign -Vm install.ps1 -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-Get-FileHash openrunner-windows-x64.exe, install.ps1
-```
+The locked build does not cover Windows. See [Windows Binary](#windows-binary).
 
 ## Linux Packages (`.deb` and `.rpm`)
 
-A package needs no other file. Download the one for your distribution and architecture, verify it, and install it:
+This fork publishes no packages. [`make packages`](#linux-packages) builds them in `target/packages`; they do not come from the locked build. A package needs no other file, so copy the one for your distribution and architecture to the server and install it:
 
 ```sh
 sudo apt install ./openrunner_<version>_amd64.deb
@@ -57,7 +23,7 @@ The package sets up the same user, directories, symlinks, and SELinux labels as 
 sudo -u openrunner openrunner configure --unattended --url https://github.com/<org>/<repo> --token <token> --registration <name>
 ```
 
-The packages have no `apt` or `dnf` repository and no GPG signature. The `minisign` signature proves their origin.
+The packages have no `apt` or `dnf` repository and no signature.
 
 - **Updates**: Run `deploy/install.sh` again with the new binary. It replaces the binary and not the package, so `dpkg -l` and `rpm -q` keep showing the version of the package you installed.
 - **Installing a newer package**: The running service lets its jobs end and then restarts itself on the new version. A service that you stopped stays stopped. A package never replaces a newer installed version.
@@ -94,7 +60,7 @@ Remove the registrations from GitHub first, with `openrunner remove` or on the *
 Use `deploy/install.sh` to install the binary, directories, configuration file, and `systemd` unit. The script defaults to dry-run mode and only writes files when `--apply` is passed.
 
 ```sh
-sudo deploy/install.sh --binary ./openrunner-linux-x64 --version <version> --apply
+sudo deploy/install.sh --binary "$HOME/openrunner-build/openrunner" --version <version> --apply
 ```
 
 ### `deploy/install.sh` Options
@@ -145,7 +111,7 @@ Host jobs run as the `openrunner` user inside the unit sandbox. With the shipped
 To let host jobs run `sudo`, add `--host-sudo` to the install command:
 
 ```sh
-sudo deploy/install.sh --binary ./openrunner-linux-x64 --version <version> --host-sudo --apply
+sudo deploy/install.sh --binary "$HOME/openrunner-build/openrunner" --version <version> --host-sudo --apply
 sudo systemctl restart openrunner
 ```
 
@@ -166,42 +132,10 @@ sudo systemctl restart openrunner
 
 ## macOS (Apple Silicon, `LaunchAgent`)
 
-There are two ways to install OpenRunner on a Mac: Homebrew, or the install script. Both use the same directories.
-
-### Homebrew
-
-One command installs OpenRunner and starts the service:
-
-```sh
-brew install --cask KilimcininKorOglu/tap/openrunner
-```
-
-The service also starts at each login. It waits until you add the first registration:
-
-```sh
-openrunner configure --unattended --url https://github.com/<org>/<repo> --token <token> --registration <name>
-```
-
-The `openrunner` command of Homebrew uses `$HOME/.config/openrunner/config.toml` when `OPENRUNNER_CONFIG` is not set.
-
-- **Updates**: The cask installs the releases of the upstream project, not this build. Do not use it for this build.
-- **Existing `deploy/install-macos.sh` installation**: You can install the cask over it. Registrations and settings stay. The cask refuses an installation that uses other directories.
-- **Quarantine**: The binary has no Apple Developer signature. The cask removes the quarantine mark from its files, because macOS would otherwise hold the service back. Homebrew checks the SHA-256 of the download first.
-
-The removal stops the service and its running jobs:
-
-```sh
-brew uninstall openrunner
-```
-
-Registrations, keys, settings, caches, and the job history stay in `$HOME/.local/share/openrunner` and `$HOME/.config/openrunner`, and a later installation uses them again. To move them and the logs to the Trash too, run `brew uninstall --zap openrunner`. Remove the registrations from GitHub first, with `openrunner remove` or on the **Runners** page. Otherwise GitHub lists them as offline.
-
-### Install Script
-
 Use `deploy/install-macos.sh` to install OpenRunner as a per-user `LaunchAgent`. The script runs in dry-run mode unless `--apply` is passed.
 
 ```sh
-deploy/install-macos.sh --binary ./openrunner-darwin-arm64 --version <version> --apply
+deploy/install-macos.sh --binary "$HOME/openrunner-build/openrunner" --version <version> --apply
 ```
 
 ### `deploy/install-macos.sh` Options
@@ -241,11 +175,11 @@ Useful `LaunchAgent` commands:
 
 ## Windows
 
-OpenRunner runs on Windows `x64` and `arm64` as a Windows service. Download the binary for your architecture and `install.ps1` from the release, and [verify both](#verifying-downloads). Then open PowerShell as an administrator:
+OpenRunner runs on Windows `x64` and `arm64` as a Windows service. [Build the binary](#windows-binary), then open PowerShell as an administrator in the checkout. The commands name the `x64` binary; on `arm64`, use `aarch64-pc-windows-msvc` in the path:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Binary .\openrunner-windows-x64.exe -Version <version>
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Binary .\openrunner-windows-x64.exe -Version <version> -Apply
+powershell -ExecutionPolicy Bypass -File .\deploy\install.ps1 -Binary .\target\x86_64-pc-windows-msvc\release\openrunner.exe -Version <version>
+powershell -ExecutionPolicy Bypass -File .\deploy\install.ps1 -Binary .\target\x86_64-pc-windows-msvc\release\openrunner.exe -Version <version> -Apply
 ```
 
 The first command only prints what it would do. The second one installs OpenRunner and starts the service. The service waits until you add the first registration. Open a new PowerShell window as an administrator, so that it knows the `openrunner` command:
@@ -285,7 +219,7 @@ Run every `openrunner` command as an administrator, because other users cannot r
 Jobs run with the rights of the service account. `NT AUTHORITY\NetworkService` has few rights and no password. It cannot write to `C:\Program Files` and does not see tools that are installed only for your user, for example a Rust toolchain below your profile. To use another account, wait until no job runs, because the script takes the rights of the old account away at once. Then run the script again and restart the service:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Binary .\openrunner-windows-x64.exe -Version <version> -Account .\<user> -Apply
+powershell -ExecutionPolicy Bypass -File .\deploy\install.ps1 -Binary .\target\x86_64-pc-windows-msvc\release\openrunner.exe -Version <version> -Account .\<user> -Apply
 Restart-Service openrunner
 ```
 
@@ -332,7 +266,7 @@ make check
 
 `make check` runs formatting (`cargo fmt --all --check`), Clippy (`-D warnings`), all workspace tests, the web interface script tests (`node --test`, Node.js 22.7 or later), cyclomatic complexity checks (`lizard -C 10`), and capture tool checks (`ruff`, Python `unittest`, `pyright`).
 
-### Static Linux Release Binaries (`x64` and `arm64`)
+### Static Linux Binaries (`x64` and `arm64`)
 
 ```sh
 make musl
@@ -343,12 +277,24 @@ make musl
 ### Linux Packages
 
 ```sh
+make musl
 make packages
 ```
 
 `make packages` puts the binaries of `make musl` into `.deb` and `.rpm` files below `target/packages`. It then installs, reinstalls, and removes the packages for your architecture in Ubuntu and AlmaLinux containers, so it needs Docker. It downloads `nfpm` in a pinned version and checks its SHA-256.
 
-### Apple Silicon macOS Release Binary
+### Windows Binary
+
+This is not the locked build. You need Git, the Rust release that `rust-toolchain.toml` pins, the Visual C++ build tools, MSYS2 in `C:\msys64`, `python3` on `PATH`, and what [AWS-LC needs on Windows](https://aws.github.io/aws-lc-rs/requirements/windows.html). In a checkout of [this fork](https://github.com/kayis-rahman/OpenRunner), run on `x64`:
+
+```bat
+tools\icu\build-msvc.cmd x64 x86_64-pc-windows-msvc
+cargo build --release --locked --target x86_64-pc-windows-msvc
+```
+
+On `arm64`, pass `arm64 aarch64-pc-windows-msvc` to the first command and `aarch64-pc-windows-msvc` to the second.
+
+### Apple Silicon macOS Binary
 
 Run directly on Apple Silicon macOS:
 

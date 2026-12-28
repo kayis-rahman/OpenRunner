@@ -7,8 +7,8 @@
     "name": "KilimcininKorOglu",
     "url": "https://github.com/KilimcininKorOglu"
   },
-  "homepage": "https://openrunner.keremgok.tr/",
-  "repository": "https://github.com/Open-Runner/OpenRunner",
+  "homepage": "https://github.com/kayis-rahman/OpenRunner",
+  "repository": "https://github.com/kayis-rahman/OpenRunner",
   "license": "MIT",
   "keywords": ["github-actions", "self-hosted-runner", "ci", "skills"]
 }

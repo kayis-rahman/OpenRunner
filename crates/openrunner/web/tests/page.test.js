@@ -1,6 +1,7 @@
 /** The readers of the page: they take text that a job wrote. */
 
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 
 import { aboutApp, aboutRead, answerOf, giveAnswer } from "../github_app.js";
@@ -874,5 +875,18 @@ test("each text is there in both languages with the same values", () => {
   assert.deepEqual(Object.keys(TEXTS.tr).sort(), Object.keys(TEXTS.en).sort());
   for (const [key, text] of Object.entries(TEXTS.en)) {
     assert.deepEqual(values(TEXTS.tr[key]), values(text), key);
+  }
+});
+
+// The fork publishes no website, and the website of the upstream project
+// describes builds that the fork has not reviewed.
+test("the documentation link of the page leads to the guide of this fork", () => {
+  const fork = "https://github.com/kayis-rahman/OpenRunner/blob/main/";
+  for (const [language, guide] of [
+    ["en", "docs/web-interface.md"],
+    ["tr", "docs/web-interface.tr.md"],
+  ]) {
+    assert.equal(TEXTS[language]["menu.docs.address"], fork + guide, language);
+    assert.ok(existsSync(new URL(`../../../../${guide}`, import.meta.url)), guide);
   }
 });

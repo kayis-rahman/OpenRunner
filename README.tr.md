@@ -2,11 +2,11 @@
 
 > Bu bir fork'tur. Kendini güncellemez ve release yayınlamaz: kaynaktan derleyin. [Farklar ve derleme](FORK.md) (İngilizce).
 
-[English](README.md) | [Dokümantasyon](https://openrunner.keremgok.tr/tr/) | [Değişiklikler](CHANGELOG.md)
+[English](README.md) | [Dokümantasyon](docs/index.tr.md) | [Değişiklikler](CHANGELOG.md)
 
 OpenRunner, GitHub Actions için Rust ile yazılmış açık kaynak bir self-hosted runner'dır. Tek bir süreç, `github.com` üzerindeki birçok repository, organization ve enterprise'a hizmet verir. Üç kayıtla job beklerken [en fazla yaklaşık 8 MB bellek kullandı](#resmi-runner-ile-karşılaştırma).
 
-[![OpenRunner'ın tanıtım filmi: resmi runner ile bellek karşılaştırması, çalışan job'lar, canlı log, hata veren bir job, yeni kayıt, ayarlar ve MCP ile bağlanan bir yapay zekâ istemcisi](docs/assets/openrunner-demo.webp)](https://openrunner.keremgok.tr/assets/openrunner-demo.mp4)
+[![OpenRunner'ın tanıtım filmi: resmi runner ile bellek karşılaştırması, çalışan job'lar, canlı log, hata veren bir job, yeni kayıt, ayarlar ve MCP ile bağlanan bir yapay zekâ istemcisi](docs/assets/openrunner-demo.webp)](docs/assets/openrunner-demo.mp4)
 
 Filmi yüksek kalitede ve sesli izlemek için görüntüye tıklayın.
 
@@ -84,8 +84,8 @@ Test repository'sindeki 13 workflow iki runner'da da aynı sonuçları, çıktı
 
 | Kılavuz                                                                 | Konu                                                            |
 |-------------------------------------------------------------------------|-----------------------------------------------------------------|
-| [Hızlı Başlangıç](docs/getting-started.tr.md)                           | İndirmeden ilk job'a kadar                                      |
-| [Kurulum](docs/installation.tr.md)                                      | Paketler, Homebrew, kurulum script'leri ve kaynaktan derleme    |
+| [Hızlı Başlangıç](docs/getting-started.tr.md)                           | Kaynaktan ilk job'a kadar                                       |
+| [Kurulum](docs/installation.tr.md)                                      | Derleme, kurulum script'leri, paketler ve kaynaktan derleme     |
 | [Yapılandırma](docs/configuration.tr.md)                                | `config.toml`, ortam değişkenleri, sınırlar ve proxy            |
 | [CLI Referansı](docs/cli.tr.md)                                         | Bütün komutlar ve seçenekler                                    |
 | [GitHub App ile Kayıt](docs/github-app.tr.md)                           | Sunucuda token yazmadan, GitHub'da seçilen repository'ler       |
@@ -100,7 +100,7 @@ Test repository'sindeki 13 workflow iki runner'da da aynı sonuçları, çıktı
 
 ## Geliştirme
 
-Rust sürümü `rust-toolchain.toml` dosyasında sabittir. Kontroller ve release derlemeleri [Kurulum](docs/installation.tr.md) kılavuzunun "Kaynaktan Derleme" bölümünde anlatılır. `Makefile` varsayılan olarak `cargo gc` kullanır; `CARGO=cargo` ile yalnızca Cargo kullanılır.
+Rust sürümü `rust-toolchain.toml` dosyasında sabittir. Kontroller ve diğer derlemeler [Kurulum](docs/installation.tr.md) kılavuzunun "Kaynaktan Derleme" bölümünde anlatılır. `Makefile` varsayılan olarak `cargo gc` kullanır; `CARGO=cargo` ile yalnızca Cargo kullanılır.
 
 ```sh
 make build CARGO=cargo   # workspace'i derler

@@ -16,20 +16,20 @@ Tek bir `openrunner` süreci birden fazla repository, organization ve enterprise
 
 ## Desteklenen Platformlar
 
-| Hedef               | Release Artifact'ı             | Servis Yöneticisi                         | Hibrit `auto` Davranışı                                                            |
-|---------------------|--------------------------------|-------------------------------------------|------------------------------------------------------------------------------------|
-| Linux `x86_64`      | `openrunner-linux-x64`         | `systemd` (`deploy/install.sh`)           | Düz step'ler host üzerinde; `container:`/`services:`/Docker action'ları Docker ile |
-| Linux `aarch64`     | `openrunner-linux-arm64`       | `systemd` (`deploy/install.sh`)           | Düz step'ler host üzerinde; `container:`/`services:`/Docker action'ları Docker ile |
-| macOS Apple Silicon | `openrunner-darwin-arm64`      | `LaunchAgent` (`deploy/install-macos.sh`) | Düz step'ler host üzerinde; `container:`/`services:`/Docker action'ları Docker ile |
-| Windows `x64`       | `openrunner-windows-x64.exe`   | Windows servisi (`deploy/install.ps1`)    | Düz step'ler host üzerinde; `container:`/`services:`/Docker action'ları reddedilir |
-| Windows `arm64`     | `openrunner-windows-arm64.exe` | Windows servisi (`deploy/install.ps1`)    | Düz step'ler host üzerinde; `container:`/`services:`/Docker action'ları reddedilir |
+| Hedef               | Servis Yöneticisi                         | Hibrit `auto` Davranışı                                                            |
+|---------------------|-------------------------------------------|------------------------------------------------------------------------------------|
+| Linux `x86_64`      | `systemd` (`deploy/install.sh`)           | Düz step'ler host üzerinde; `container:`/`services:`/Docker action'ları Docker ile |
+| Linux `aarch64`     | `systemd` (`deploy/install.sh`)           | Düz step'ler host üzerinde; `container:`/`services:`/Docker action'ları Docker ile |
+| macOS Apple Silicon | `LaunchAgent` (`deploy/install-macos.sh`) | Düz step'ler host üzerinde; `container:`/`services:`/Docker action'ları Docker ile |
+| Windows `x64`       | Windows servisi (`deploy/install.ps1`)    | Düz step'ler host üzerinde; `container:`/`services:`/Docker action'ları reddedilir |
+| Windows `arm64`     | Windows servisi (`deploy/install.ps1`)    | Düz step'ler host üzerinde; `container:`/`services:`/Docker action'ları reddedilir |
 
 ## Dokümantasyon Haritası
 
 | Kılavuz                                                            | Konu                                                                                                                            |
 |--------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| [Hızlı Başlangıç](getting-started.tr.md)                           | İndirme, doğrulama, kurulum, kayıt ekleme ve ilk job'ı çalıştırma                                                               |
-| [Kurulum](installation.tr.md)                                      | Release doğrulama, Linux `systemd`, macOS `LaunchAgent`, Windows ve kaynaktan build                                             |
+| [Hızlı Başlangıç](getting-started.tr.md)                           | Derleme, kurulum, kayıt ekleme ve ilk job'ı çalıştırma                                                                 |
+| [Kurulum](installation.tr.md)                                      | Bu fork'tan derleme, Linux `systemd`, macOS `LaunchAgent`, Windows ve kaynaktan build                                   |
 | [CLI Referansı](cli.tr.md)                                         | Komutlar, flag'ler, uyumluluk seçenekleri ve `ACTIONS_RUNNER_INPUT_*` değişkenleri                                              |
 | [Yapılandırma](configuration.tr.md)                                | `config.toml`, `OPENRUNNER_*` environment override'ları, sınırlar, proxy ve HTTP ayarları                                       |
 | [GitHub App ile Kayıt](github-app.tr.md)                           | Sunucuyu bir kez bağlama ve repolarını GitHub'da seçme; sunucuda token yazılmaz                                                 |

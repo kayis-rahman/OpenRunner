@@ -2,13 +2,13 @@
 
 > This is a fork. It does not update itself and publishes no releases: build it from source. [What differs and how to build it](FORK.md).
 
-[Türkçe](README.tr.md) | [Documentation](https://openrunner.keremgok.tr/) | [Changelog](CHANGELOG.md)
+[Türkçe](README.tr.md) | [Documentation](docs/index.md) | [Changelog](CHANGELOG.md)
 
 OpenRunner is an open-source self-hosted runner for GitHub Actions, written in Rust. One process serves many repositories, organizations, and enterprises on `github.com`. With three registrations, it [used about 8 MB of memory at most](#comparison-with-the-official-runner) while it waited for jobs.
 
-[![Film of OpenRunner: idle memory next to the official runner, running jobs, a live log, a failed job, a new registration, the settings, and an AI client over MCP](docs/assets/openrunner-demo.webp)](https://openrunner.keremgok.tr/assets/openrunner-demo.mp4)
+[![Film of OpenRunner: idle memory next to the official runner, running jobs, a live log, a failed job, a new registration, the settings, and an AI client over MCP](docs/assets/openrunner-demo.webp)](docs/assets/openrunner-demo.mp4)
 
-Select the picture to watch the film in full quality and with sound.
+Select the picture to open the film in full quality and with sound.
 
 ## Features
 
@@ -84,8 +84,8 @@ The 13 workflows of the test repository gave the same conclusions, outputs, mask
 
 | Guide                                                                  | Topic                                                        |
 |------------------------------------------------------------------------|--------------------------------------------------------------|
-| [Quick Start](docs/getting-started.md)                                 | From the download to the first job                           |
-| [Installation](docs/installation.md)                                   | Packages, Homebrew, install scripts, and source builds       |
+| [Quick Start](docs/getting-started.md)                                 | From the source to the first job                             |
+| [Installation](docs/installation.md)                                   | Build, install scripts, packages, and source builds          |
 | [Configuration](docs/configuration.md)                                 | `config.toml`, environment variables, limits, and proxies    |
 | [CLI Reference](docs/cli.md)                                           | All commands and options                                     |
 | [Registrations Through a GitHub App](docs/github-app.md)               | Repositories chosen on GitHub, without a token on the server |
@@ -100,7 +100,7 @@ The 13 workflows of the test repository gave the same conclusions, outputs, mask
 
 ## Development
 
-`rust-toolchain.toml` pins the Rust version. [Building from Source](docs/installation.md#building-from-source) describes the checks and the release builds. The `Makefile` uses `cargo gc` by default; `CARGO=cargo` selects plain Cargo.
+`rust-toolchain.toml` pins the Rust version. [Building from Source](docs/installation.md#building-from-source) describes the checks and the other builds. The `Makefile` uses `cargo gc` by default; `CARGO=cargo` selects plain Cargo.
 
 ```sh
 make build CARGO=cargo   # compile the workspace

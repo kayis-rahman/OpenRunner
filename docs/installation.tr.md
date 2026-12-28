@@ -1,50 +1,16 @@
 # Kurulum
 
-OpenRunner; Linux, Apple Silicon macOS ve Windows için önceden derlenmiş release binary'leri, `systemd`, `LaunchAgent` ve Windows servisi için kurulum script'leri ile kaynaktan derleme hedefleri sunar.
+Bu fork release, paket veya Homebrew cask'ı yayınlamaz. OpenRunner'ı kaynaktan derler ve `systemd`, `LaunchAgent` ve Windows servisi için kurulum script'leriyle kurarsınız. Asıl projenin indirilen dosyalarını veya Homebrew cask'ını kurmayın: bunlar bu fork'un kodu değildir.
 
-## Release Artifact'ları
+## Binary'yi Edinme
 
-Her GitHub Release aşağıdaki dosyaları yayınlar:
+Linux ve macOS'ta [bu fork'un](https://github.com/kayis-rahman/OpenRunner) bir checkout'unda, CI job'ı çalıştırmayan bir bilgisayarda ve hesapta [kilitli derlemeyi](https://github.com/kayis-rahman/OpenRunner/blob/main/FORK.md#the-locked-build) çalıştırın. Bu sayfadaki komutlar binary'yi `$HOME/openrunner-build/openrunner` yolunda bekler ve checkout içinden çalışır. Sunucu ayrı bir makineyse binary'yi oraya kopyalayın ve kurulum script'leri için aynı commit'i checkout edin.
 
-| Dosya                                                                 | Hedef                   | Notlar                                                           |
-|-----------------------------------------------------------------------|-------------------------|------------------------------------------------------------------|
-| `openrunner-linux-x64`                                                | Linux `x86_64`          | Statik `musl` ELF binary                                         |
-| `openrunner-linux-arm64`                                              | Linux `aarch64`         | Statik `musl` ELF binary                                         |
-| `openrunner-darwin-arm64`                                             | macOS `arm64`           | Apple Silicon 64-bit Mach-O binary                               |
-| `openrunner_<sürüm>_amd64.deb`, `openrunner_<sürüm>_arm64.deb`        | Debian, Ubuntu          | Binary'yi, kurulum script'ini ve `systemd` unit'ini içeren paket |
-| `openrunner-<sürüm>-1.x86_64.rpm`, `openrunner-<sürüm>-1.aarch64.rpm` | RHEL, AlmaLinux, Fedora | Aynı içeriğin RPM paketi                                         |
-| `openrunner-darwin-arm64.tar.gz`                                      | macOS `arm64`           | [Homebrew](#homebrew) cask'ının kurduğu dosyalar                 |
-| `openrunner-windows-x64.exe`                                          | Windows `x64`           | Statik 64-bit PE binary                                          |
-| `openrunner-windows-arm64.exe`                                        | Windows `arm64`         | Statik 64-bit PE binary                                          |
-| `install.ps1`                                                         | Windows                 | [Kurulum script'i](#windows)                                     |
-| `<dosya>.minisig`                                                     | İmza                    | Her binary ve paket için `minisign` imzası                       |
-| `SHA256SUMS`                                                          | Checksum                | Yayınlanan tüm binary'lerin ve paketlerin SHA-256 özetleri       |
-| `SHA256SUMS.minisig`                                                  | İmza                    | `SHA256SUMS` dosyasının `minisign` imzası                        |
-
-### İndirilen Dosyaları Doğrulama
-
-Hem `SHA256SUMS` dosyasını hem de hedef binary imzasını gömülü OpenRunner release public key'i (`RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy`) ile doğrulayın:
-
-```sh
-minisign -Vm SHA256SUMS -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-sha256sum -c SHA256SUMS --ignore-missing
-minisign -Vm openrunner-linux-x64 -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-```
-
-macOS üzerinde `sha256sum` yerine `shasum -a 256` kullanın ve `openrunner-linux-x64` yerine `openrunner-darwin-arm64` verin. Bir paketi doğrulamak için binary adının yerine paketin dosya adını yazın.
-
-Windows'ta `minisign` aynı şekilde çalışır. `Get-FileHash` çıktısını dosyanın `SHA256SUMS` içindeki satırıyla karşılaştırın:
-
-```powershell
-minisign -Vm SHA256SUMS -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-minisign -Vm openrunner-windows-x64.exe -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-minisign -Vm install.ps1 -P RWT+F3tg1ymau20Fp1+X/qYlFg3t2Cxma9m5NAbiRDahte+riGekwKIy
-Get-FileHash openrunner-windows-x64.exe, install.ps1
-```
+Kilitli derleme Windows'u kapsamaz. Bkz. [Windows Binary'si](#windows-binarysi).
 
 ## Linux Paketleri (`.deb` ve `.rpm`)
 
-Paketle kurulumda başka dosya gerekmez. Dağıtımınıza ve mimarinize uygun paketi indirin, doğrulayın ve kurun:
+Bu fork paket yayınlamaz. [`make packages`](#linux-paketlerini-derleme) paketleri `target/packages` dizininde derler; bunlar kilitli derlemeden gelmez. Paketle kurulumda başka dosya gerekmez, bu yüzden dağıtımınıza ve mimarinize uygun paketi sunucuya kopyalayıp kurun:
 
 ```sh
 sudo apt install ./openrunner_<sürüm>_amd64.deb
@@ -57,7 +23,7 @@ Paket; kullanıcıyı, dizinleri, symlink'leri ve SELinux etiketlerini [`deploy/
 sudo -u openrunner openrunner configure --unattended --url https://github.com/<org>/<repo> --token <token> --registration <ad>
 ```
 
-Paketler için `apt` veya `dnf` deposu ve GPG imzası yoktur. Paketin kaynağını `minisign` imzası kanıtlar.
+Paketler için `apt` veya `dnf` deposu ve imza yoktur.
 
 - **Güncelleme**: `deploy/install.sh` betiğini yeni binary ile yeniden çalıştırın. Paketi değil binary'yi değiştirir. Bu yüzden `dpkg -l` ve `rpm -q` kurduğunuz paketin sürümünü göstermeye devam eder.
 - **Yeni paket kurma**: Çalışan servis job'larının bitmesini bekler, sonra kendini yeni sürümle yeniden başlatır. Durdurduğunuz servis durmuş kalır. Paket, kurulu olan daha yeni bir sürümü değiştirmez.
@@ -94,7 +60,7 @@ Kayıtları önce GitHub'dan kaldırın. Bunu `openrunner remove` ile veya **Run
 Binary'yi, dizinleri, config dosyasını ve `systemd` unit dosyasını kurmak için `deploy/install.sh` script'ini kullanın. Script varsayılan olarak dry-run modunda çalışır ve yalnız `--apply` verildiğinde diske yazar.
 
 ```sh
-sudo deploy/install.sh --binary ./openrunner-linux-x64 --version <sürüm> --apply
+sudo deploy/install.sh --binary "$HOME/openrunner-build/openrunner" --version <sürüm> --apply
 ```
 
 ### `deploy/install.sh` Seçenekleri
@@ -145,7 +111,7 @@ Host job'ları unit sandbox'ı içinde `openrunner` kullanıcısıyla çalışı
 Host job'larının `sudo` çalıştırması için kurulum komutuna `--host-sudo` ekleyin:
 
 ```sh
-sudo deploy/install.sh --binary ./openrunner-linux-x64 --version <sürüm> --host-sudo --apply
+sudo deploy/install.sh --binary "$HOME/openrunner-build/openrunner" --version <sürüm> --host-sudo --apply
 sudo systemctl restart openrunner
 ```
 
@@ -166,42 +132,10 @@ sudo systemctl restart openrunner
 
 ## macOS (Apple Silicon, `LaunchAgent`)
 
-Mac'e OpenRunner iki yolla kurulur: Homebrew ile veya kurulum script'i ile. İkisi de aynı dizinleri kullanır.
-
-### Homebrew
-
-Tek komut OpenRunner'ı kurar ve servisi başlatır:
-
-```sh
-brew install --cask KilimcininKorOglu/tap/openrunner
-```
-
-Servis her oturum açılışında da başlar. Siz ilk kaydı ekleyene kadar bekler:
-
-```sh
-openrunner configure --unattended --url https://github.com/<org>/<repo> --token <token> --registration <ad>
-```
-
-Homebrew'un kurduğu `openrunner` komutu, `OPENRUNNER_CONFIG` ayarlı değilse `$HOME/.config/openrunner/config.toml` dosyasını kullanır.
-
-- **Güncelleme**: Cask bu sürümü değil, asıl projenin release'lerini kurar. Bu sürüm için kullanmayın.
-- **Mevcut `deploy/install-macos.sh` kurulumu**: Cask'ı bunun üzerine kurabilirsiniz. Kayıtlar ve ayarlar kalır. Cask, başka dizinler kullanan bir kurulumu reddeder.
-- **Karantina**: Binary'de Apple Developer imzası yoktur. Cask kendi dosyalarındaki karantina işaretini kaldırır, çünkü macOS bu işaret varken servisi başlatmaz. Homebrew önce indirilen dosyanın SHA-256 değerini denetler.
-
-Kaldırma işlemi servisi ve çalışan job'ları durdurur:
-
-```sh
-brew uninstall openrunner
-```
-
-Kayıtlar, anahtarlar, ayarlar, cache'ler ve job geçmişi `$HOME/.local/share/openrunner` ve `$HOME/.config/openrunner` dizinlerinde kalır. Sonraki kurulum bunları yeniden kullanır. Bunları ve logları da Çöp Sepeti'ne taşımak için `brew uninstall --zap openrunner` komutunu verin. Kayıtları önce GitHub'dan kaldırın. Bunu `openrunner remove` ile veya **Runners** sayfasında yaparsınız. Kaldırmazsanız GitHub onları çevrimdışı olarak listeler.
-
-### Kurulum Script'i
-
 OpenRunner'ı kullanıcı `LaunchAgent` servisi olarak kurmak için `deploy/install-macos.sh` script'ini kullanın. Script `--apply` verilmedikçe dry-run çalışır.
 
 ```sh
-deploy/install-macos.sh --binary ./openrunner-darwin-arm64 --version <sürüm> --apply
+deploy/install-macos.sh --binary "$HOME/openrunner-build/openrunner" --version <sürüm> --apply
 ```
 
 ### `deploy/install-macos.sh` Seçenekleri
@@ -241,11 +175,11 @@ Yararlı `LaunchAgent` komutları:
 
 ## Windows
 
-OpenRunner, Windows `x64` ve `arm64` üzerinde Windows servisi olarak çalışır. Release sayfasından mimarinize uygun binary'yi ve `install.ps1` dosyasını indirin, [ikisini de doğrulayın](#indirilen-dosyalar-dogrulama). Ardından PowerShell'i yönetici olarak açın:
+OpenRunner, Windows `x64` ve `arm64` üzerinde Windows servisi olarak çalışır. [Binary'yi derleyin](#windows-binarysi), ardından checkout içinde PowerShell'i yönetici olarak açın. Komutlar `x64` binary'sini gösterir; `arm64` için yolda `aarch64-pc-windows-msvc` kullanın:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Binary .\openrunner-windows-x64.exe -Version <sürüm>
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Binary .\openrunner-windows-x64.exe -Version <sürüm> -Apply
+powershell -ExecutionPolicy Bypass -File .\deploy\install.ps1 -Binary .\target\x86_64-pc-windows-msvc\release\openrunner.exe -Version <sürüm>
+powershell -ExecutionPolicy Bypass -File .\deploy\install.ps1 -Binary .\target\x86_64-pc-windows-msvc\release\openrunner.exe -Version <sürüm> -Apply
 ```
 
 İlk komut yalnızca yapılacak işlemleri yazar. İkinci komut OpenRunner'ı kurar ve servisi başlatır. Servis, siz ilk kaydı ekleyene kadar bekler. `openrunner` komutunun bulunması için yönetici olarak yeni bir PowerShell penceresi açın:
@@ -285,7 +219,7 @@ Bütün `openrunner` komutlarını yönetici olarak çalıştırın, çünkü di
 Job'lar servis hesabının yetkileriyle çalışır. `NT AUTHORITY\NetworkService` hesabının yetkisi azdır ve parolası yoktur. Bu hesap `C:\Program Files` dizinine yazamaz. Yalnızca sizin kullanıcınız için kurulu araçları da görmez, örneğin profilinizdeki Rust toolchain'i. Başka bir hesap kullanmak için önce çalışan job'ların bitmesini bekleyin, çünkü script eski hesabın yetkisini hemen kaldırır. Ardından script'i yeniden çalıştırın ve servisi yeniden başlatın:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Binary .\openrunner-windows-x64.exe -Version <sürüm> -Account .\<kullanıcı> -Apply
+powershell -ExecutionPolicy Bypass -File .\deploy\install.ps1 -Binary .\target\x86_64-pc-windows-msvc\release\openrunner.exe -Version <sürüm> -Account .\<kullanıcı> -Apply
 Restart-Service openrunner
 ```
 
@@ -332,7 +266,7 @@ make check
 
 `make check` komutu biçim kontrolü (`cargo fmt --all --check`), Clippy (`-D warnings`), tüm workspace testleri, web arayüzü script'lerinin testleri (`node --test`, Node.js 22.7 veya üstü), cyclomatic complexity denetimi (`lizard -C 10`) ve capture aracı kontrollerini (`ruff`, Python `unittest`, `pyright`) çalıştırır.
 
-### Statik Linux Release Binary'leri (`x64` ve `arm64`)
+### Statik Linux Binary'leri (`x64` ve `arm64`)
 
 ```sh
 make musl
@@ -343,12 +277,24 @@ make musl
 ### Linux Paketlerini Derleme
 
 ```sh
+make musl
 make packages
 ```
 
 `make packages`, `make musl` binary'lerini `target/packages` altında `.deb` ve `.rpm` dosyalarına koyar. Ardından kendi mimarinizin paketlerini Ubuntu ve AlmaLinux container'larında kurar, yeniden kurar ve kaldırır. Bu yüzden Docker gerekir. `nfpm` aracını sabit bir sürümde indirir ve SHA-256 değerini denetler.
 
-### Apple Silicon macOS Release Binary'si
+### Windows Binary'si
+
+Bu kilitli derleme değildir. Git, `rust-toolchain.toml` dosyasının sabitlediği Rust sürümü, Visual C++ build tools, `C:\msys64` dizininde MSYS2, `PATH` üzerinde `python3` ve [AWS-LC'nin Windows'ta gerektirdikleri](https://aws.github.io/aws-lc-rs/requirements/windows.html) gerekir. [Bu fork'un](https://github.com/kayis-rahman/OpenRunner) bir checkout'unda `x64` için çalıştırın:
+
+```bat
+tools\icu\build-msvc.cmd x64 x86_64-pc-windows-msvc
+cargo build --release --locked --target x86_64-pc-windows-msvc
+```
+
+`arm64` için ilk komuta `arm64 aarch64-pc-windows-msvc`, ikinciye `aarch64-pc-windows-msvc` verin.
+
+### Apple Silicon macOS Binary'si
 
 Apple Silicon macOS makinede doğrudan çalıştırın:
 
