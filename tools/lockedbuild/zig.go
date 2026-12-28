@@ -91,6 +91,22 @@ func digest(path string) (string, error) {
 	return fmt.Sprintf("%x", sum.Sum(nil)), nil
 }
 
+// remove deletes what matches the patterns inside work.
+func remove(work string, patterns ...string) error {
+	for _, pattern := range patterns {
+		found, err := filepath.Glob(filepath.Join(work, pattern))
+		if err != nil {
+			return err
+		}
+		for _, path := range found {
+			if err := os.RemoveAll(path); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // crossBuild builds the target for another system with the pinned zig, both
 // for ICU and for the binary, and a cargo-zigbuild that this build installs.
 func (r runner) crossBuild(work, target string) error {
@@ -104,7 +120,15 @@ func (r runner) crossBuild(work, target string) error {
 	if err := r.run("cargo", "install", "--locked", "cargo-zigbuild", "--version", zigbuildVersion); err != nil {
 		return err
 	}
+	// The intermediate files of cargo-zigbuild and of ICU take more room than
+	// the build of the binary, which a small disk does not have beside them.
+	if err := remove(work, "zig.tar.xz", "target"); err != nil {
+		return err
+	}
 	if err := r.run(filepath.Join(r.dir, "tools", "icu", "build.sh"), target); err != nil {
+		return err
+	}
+	if err := remove(work, "icu/download", "icu/src-*", "icu/build-*", "zig-cache"); err != nil {
 		return err
 	}
 	zigbuild := filepath.Join(work, "cargo", "bin", "cargo-zigbuild")
