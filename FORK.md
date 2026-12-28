@@ -13,7 +13,7 @@ This is a fork of [Open-Runner/OpenRunner](https://github.com/Open-Runner/OpenRu
 - **Files.** Step scripts, event files and command files can be read by their owner only.
 - **Other hardening.** No metrics listener for a just-in-time run, relative `PATH` entries are ignored, a chain of links in an archive cannot leave its folder, and no withdrawn crate is in `Cargo.lock`.
 - **Agent plugin.** The README installs it from this fork, not from the upstream project, and its skill points to this fork's documentation and build steps.
-- **Links.** The README files, the Quick Start and installation pages, the help link of the web interface and the plugin manifests lead to this fork.
+- **Links.** The README files, the Quick Start and installation pages, the help link of the web interface, the plugin manifests, the homepage of the GitHub App that the server registers, the package homepage, the crate repository and the site configuration lead to this fork.
 - **Checks and releases.** CI and CodeQL run on GitHub-hosted machines. The fork publishes no releases, packages, images or website.
 
 ## The locked build

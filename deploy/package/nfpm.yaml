@@ -10,7 +10,7 @@ maintainer: KilimcininKorOglu <KilimcininKorOglu@users.noreply.github.com>
 description: |
   Self-hosted GitHub Actions runner written in Rust
   One service serves the jobs of many repositories and organizations.
-homepage: https://github.com/Open-Runner/OpenRunner
+homepage: https://github.com/kayis-rahman/OpenRunner
 license: MIT OR Apache-2.0
 
 overrides:

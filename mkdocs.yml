@@ -1,8 +1,7 @@
 site_name: OpenRunner
-site_url: https://openrunner.keremgok.tr/
 site_description: Open-source self-hosted GitHub Actions runner written in Rust
-repo_url: https://github.com/Open-Runner/OpenRunner
-repo_name: Open-Runner/OpenRunner
+repo_url: https://github.com/kayis-rahman/OpenRunner
+repo_name: kayis-rahman/OpenRunner
 edit_uri: edit/main/docs/
 
 hooks:
