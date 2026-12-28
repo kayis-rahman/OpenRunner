@@ -58,14 +58,16 @@ jobs:
 
 The plugin adds a skill that moves the Actions jobs of a repository on GitHub, Gitea or Forgejo onto your OpenRunner server. Install it, open the repository in your agent, and ask the agent to move its jobs to OpenRunner.
 
-| Agent              | Install                                                                                                      | Updates                                                                                 |
-|--------------------|--------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| Claude Code        | `/plugin install openrunner --marketplace Open-Runner/OpenRunner`                                            | Automatic after you turn on auto-update once: `/plugin`, **Marketplaces**, `openrunner` |
-| Codex              | `codex plugin marketplace add Open-Runner/OpenRunner`, then `codex plugin add openrunner@openrunner`         | Automatic                                                                               |
-| OpenCode           | `opencode plugin add 'github:Open-Runner/OpenRunner#main::path:plugins/openrunner'`                          | Automatic                                                                               |
-| GitHub Copilot CLI | `copilot plugin marketplace add Open-Runner/OpenRunner`, then `copilot plugin install openrunner@openrunner` | `copilot plugin update openrunner`                                                      |
-| Devin CLI          | `devin plugins install 'Open-Runner/OpenRunner#plugins/openrunner'`                                          | `devin plugins update openrunner`                                                       |
-| Antigravity        | `agy plugin install https://github.com/Open-Runner/OpenRunner/tree/main/plugins/openrunner`                  | Run the install command again                                                           |
+| Agent              | Install                                                                                                       | Updates                                                                                 |
+|--------------------|---------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| Claude Code        | `/plugin install openrunner --marketplace kayis-rahman/OpenRunner`                                            | Automatic after you turn on auto-update once: `/plugin`, **Marketplaces**, `openrunner` |
+| Codex              | `codex plugin marketplace add kayis-rahman/OpenRunner`, then `codex plugin add openrunner@openrunner`         | Automatic                                                                               |
+| OpenCode           | `opencode plugin add 'github:kayis-rahman/OpenRunner#main::path:plugins/openrunner'`                          | Automatic                                                                               |
+| GitHub Copilot CLI | `copilot plugin marketplace add kayis-rahman/OpenRunner`, then `copilot plugin install openrunner@openrunner` | `copilot plugin update openrunner`                                                      |
+| Devin CLI          | `devin plugins install 'kayis-rahman/OpenRunner#plugins/openrunner'`                                          | `devin plugins update openrunner`                                                       |
+| Antigravity        | `agy plugin install https://github.com/kayis-rahman/OpenRunner/tree/main/plugins/openrunner`                  | Run the install command again                                                           |
+
+These commands take the plugin from this fork, so updates bring only what the fork has [taken from upstream](FORK.md#taking-changes-from-upstream). If you added the plugin from `Open-Runner/OpenRunner` before, remove that plugin and its marketplace first: both use the name `openrunner`.
 
 ## Comparison with the Official Runner
 

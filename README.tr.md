@@ -58,14 +58,16 @@ jobs:
 
 Plugin, GitHub, Gitea veya Forgejo'daki bir repository'nin Actions job'larını OpenRunner sunucunuza taşıyan bir skill ekler. Plugin'i kurun, repository'yi agent'ınızda açın ve job'ları OpenRunner'a taşımasını isteyin.
 
-| Agent              | Kurulum                                                                                                          | Güncelleme                                                                               |
-|--------------------|------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| Claude Code        | `/plugin install openrunner --marketplace Open-Runner/OpenRunner`                                                | Auto-update'i bir kez açtıktan sonra otomatik: `/plugin`, **Marketplaces**, `openrunner` |
-| Codex              | `codex plugin marketplace add Open-Runner/OpenRunner`, ardından `codex plugin add openrunner@openrunner`         | Otomatik                                                                                 |
-| OpenCode           | `opencode plugin add 'github:Open-Runner/OpenRunner#main::path:plugins/openrunner'`                              | Otomatik                                                                                 |
-| GitHub Copilot CLI | `copilot plugin marketplace add Open-Runner/OpenRunner`, ardından `copilot plugin install openrunner@openrunner` | `copilot plugin update openrunner`                                                       |
-| Devin CLI          | `devin plugins install 'Open-Runner/OpenRunner#plugins/openrunner'`                                              | `devin plugins update openrunner`                                                        |
-| Antigravity        | `agy plugin install https://github.com/Open-Runner/OpenRunner/tree/main/plugins/openrunner`                      | Kurulum komutunu yeniden çalıştırın                                                      |
+| Agent              | Kurulum                                                                                                           | Güncelleme                                                                               |
+|--------------------|-------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
+| Claude Code        | `/plugin install openrunner --marketplace kayis-rahman/OpenRunner`                                                | Auto-update'i bir kez açtıktan sonra otomatik: `/plugin`, **Marketplaces**, `openrunner` |
+| Codex              | `codex plugin marketplace add kayis-rahman/OpenRunner`, ardından `codex plugin add openrunner@openrunner`         | Otomatik                                                                                 |
+| OpenCode           | `opencode plugin add 'github:kayis-rahman/OpenRunner#main::path:plugins/openrunner'`                              | Otomatik                                                                                 |
+| GitHub Copilot CLI | `copilot plugin marketplace add kayis-rahman/OpenRunner`, ardından `copilot plugin install openrunner@openrunner` | `copilot plugin update openrunner`                                                       |
+| Devin CLI          | `devin plugins install 'kayis-rahman/OpenRunner#plugins/openrunner'`                                              | `devin plugins update openrunner`                                                        |
+| Antigravity        | `agy plugin install https://github.com/kayis-rahman/OpenRunner/tree/main/plugins/openrunner`                      | Kurulum komutunu yeniden çalıştırın                                                      |
+
+Bu komutlar plugin'i bu fork'tan alır; böylece güncellemeler yalnızca fork'un [upstream'den aldıklarını](FORK.md#taking-changes-from-upstream) getirir. Plugin'i daha önce `Open-Runner/OpenRunner`'dan eklediyseniz önce o plugin'i ve marketplace'ini kaldırın: ikisi de `openrunner` adını kullanır.
 
 ## Resmi Runner ile Karşılaştırma
 
