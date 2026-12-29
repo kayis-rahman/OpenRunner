@@ -39,9 +39,9 @@ fn the_form_registers_a_private_app_that_may_manage_the_registrations() {
     assert_eq!(manifest["redirect_url"], "https://runner.example.com/");
     assert_eq!(manifest["public"], false);
     assert_eq!(manifest["hook_attributes"]["active"], false);
-    let fork = "https://github.com/kayis-rahman/OpenRunner";
-    assert_eq!(manifest["hook_attributes"]["url"], fork);
-    assert_eq!(manifest["url"], fork);
+    let home = "https://github.com/kayis-rahman/OpenRunner";
+    assert_eq!(manifest["hook_attributes"]["url"], home);
+    assert_eq!(manifest["url"], home);
     assert_eq!(
         manifest["default_permissions"],
         serde_json::json!({ "administration": "write", "metadata": "read" })
